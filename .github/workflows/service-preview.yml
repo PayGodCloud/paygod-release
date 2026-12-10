@@ -1,0 +1,39 @@
+name: Hosted synthetic service check
+on: [workflow_dispatch, push]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check synthetic service responses
+        run: |
+          python3 - <<'PY'
+          import urllib.request, json, base64, hashlib, subprocess, tempfile
+          from pathlib import Path
+          url = "https://paygod-release-api.onrender.com/api/release/check"
+          for fixture, expected in [("missing-acceptance", "WITHHELD_NOT_RUN"), ("complete", "RESEARCH_DENY")]:
+              req = urllib.request.Request(url, data=json.dumps({"fixture_id": fixture}).encode(), headers={"Content-Type":"application/json"})
+              with urllib.request.urlopen(req, timeout=120) as response:
+                  result = json.load(response)
+              assert result["status"] == expected
+              assert result["authority"] == "NONE"
+              assert result["settlement"] == "NOT_EVALUATED"
+              if fixture == "missing-acceptance":
+                  assert result["kernel_executed"] is False and result["receipt"] is None
+              else:
+                  assert result["kernel_executed"] is True and result["verdict"] == "deny"
+                  raw = base64.b64decode(result["receipt_base64"], validate=True)
+                  pin = result["receipt_sha256"]
+                  with tempfile.TemporaryDirectory() as tmp:
+                      p = Path(tmp) / "receipt.json"
+                      p.write_bytes(raw)
+                      cmd = ["python3", "verification/verify_receipt.py", str(p), "--expected-sha256", pin]
+                      subprocess.run(cmd, check=True)
+                      p.write_bytes(raw + b" ")
+                      assert subprocess.run(cmd).returncode == 1
+                  print("HOSTED_RECEIPT_DIGEST_AND_MUTATION_CHECKED", pin)
+              print("SYNTHETIC_CASE_CHECKED", fixture, expected)
+          PY
