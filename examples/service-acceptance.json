@@ -1,0 +1,40 @@
+{
+  "schema_version": "0.1",
+  "scope": "synthetic research preview",
+  "required_evidence": [
+    "execution",
+    "report",
+    "acceptance"
+  ],
+  "cases": [
+    {
+      "fixture_id": "missing-acceptance",
+      "presented_evidence": [
+        "execution",
+        "report"
+      ],
+      "expected": {
+        "status": "WITHHELD_NOT_RUN",
+        "kernel_executed": false,
+        "receipt": null,
+        "authority": "NONE",
+        "settlement": "NOT_EVALUATED"
+      }
+    },
+    {
+      "fixture_id": "complete",
+      "presented_evidence": [
+        "execution",
+        "report",
+        "acceptance"
+      ],
+      "expected": {
+        "status": "RESEARCH_DENY",
+        "kernel_executed": true,
+        "verdict": "deny",
+        "authority": "NONE",
+        "settlement": "NOT_EVALUATED"
+      }
+    }
+  ]
+}
