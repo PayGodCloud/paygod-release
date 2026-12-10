@@ -1,0 +1,56 @@
+openapi: 3.1.0
+info:
+  title: PayGod Release Synthetic Sandbox
+  version: 0.1.0
+  description: Development-only synthetic fixtures. No customer evidence ingestion, payment authority or settlement.
+servers:
+  - url: https://paygod-release-api.onrender.com
+    description: Synthetic research endpoint
+paths:
+  /api/release/check:
+    post:
+      operationId: checkSyntheticService
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [fixture_id]
+              properties:
+                fixture_id:
+                  type: string
+                  enum: [complete, missing-acceptance]
+      responses:
+        '200':
+          description: Synthetic decision or withheld evaluation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, authority, settlement, kernel_executed, receipt]
+                properties:
+                  status:
+                    enum: [RESEARCH_DENY, WITHHELD_NOT_RUN]
+                  authority:
+                    const: NONE
+                  settlement:
+                    const: NOT_EVALUATED
+                  kernel_executed:
+                    type: boolean
+                  receipt:
+                    type: [object, 'null']
+                  receipt_sha256:
+                    type: string
+                    pattern: '^[a-f0-9]{64}$'
+                  receipt_base64:
+                    type: string
+                    contentEncoding: base64
+                  bundle_base64:
+                    type: string
+                    contentEncoding: base64
+        '400':
+          description: Invalid request
+        '503':
+          description: Evaluation unavailable
