@@ -9,3 +9,13 @@ PayGod Release evaluates evidence against defined service acceptance requirement
 ## Preview
 
 The current prototype supports synthetic service acceptance scenarios. It does not authorize payments or execute settlement.
+
+## Try the sandbox
+
+- [Developer quickstart](docs/quickstart.md)
+- [API contract](docs/openapi.yaml)
+- [Synthetic service scenarios](examples/service-acceptance.json)
+- [Offline receipt digest verification](verification/README.md)
+- [Hosted synthetic test results](https://github.com/PayGodCloud/paygod-release/actions/runs/48543994148)
+
+The sandbox accepts predefined fixtures only. Do not submit real customer data. Receipt digest verification does not establish issuer authenticity or commercial acceptance.
