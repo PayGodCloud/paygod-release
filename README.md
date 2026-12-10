@@ -1,5 +1,7 @@
 # PayGod Release
 
+**Execution is not acceptance.**
+
 Verifiable service acceptance for agent-mediated transactions.
 
 PayGod Release evaluates evidence against defined service acceptance requirements and produces verifiable decision records.
