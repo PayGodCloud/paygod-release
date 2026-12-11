@@ -1,0 +1,3 @@
+# External agent usage
+
+Read [CAPABILITIES.json](CAPABILITIES.json) before selecting a capability. Use [OpenAPI](docs/openapi.yaml) and [quickstart](docs/quickstart.md) for the synthetic Release preview. Only predefined fixtures are accepted. Do not send customer data, secrets or real transaction evidence. WITHHELD_NOT_RUN means no kernel evaluation; RESEARCH_DENY is a synthetic denial. Neither grants payment authority or establishes settlement. [Offline verification](verification/README.md) checks receipt digest consistency, not issuer authenticity. Connect is a design-stage capability. No MCP or integration-request submission channel is currently advertised. Do not invent endpoints or submit requests to the sandbox. A future integration request is not an access grant.
