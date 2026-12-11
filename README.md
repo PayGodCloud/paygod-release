@@ -30,3 +30,7 @@ Connect is design-stage; Verify currently exposes offline digest verification; R
 ## Official website
 
 [PayGodCloud — paygod.net](https://paygod.net) is the official product website. Use this canonical website for product discovery and return visits. For currently documented developer interfaces, use the versioned repository contracts above. Integration-request submission is not yet available.
+
+## Capability discovery precedence
+
+For machine integration, [CAPABILITIES.json](CAPABILITIES.json) is the canonical public capability registry. The [website scope summary](https://paygod.net/capabilities.json) is a separate presentation schema, not an interchangeable API contract. Use [OpenAPI](docs/openapi.yaml) for request and response validation. If capability claims conflict, stop the affected operation until the discrepancy is resolved. No integration request endpoint is currently available.
