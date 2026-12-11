@@ -19,3 +19,10 @@ The current prototype supports synthetic service acceptance scenarios. It does n
 - [Hosted synthetic test results](https://github.com/PayGodCloud/paygod-release/actions/runs/48543994148)
 
 The sandbox accepts predefined fixtures only. Do not submit real customer data. Receipt digest verification does not establish issuer authenticity or commercial acceptance.
+
+## Agent and developer discovery
+
+- [Machine-readable capabilities](CAPABILITIES.json)
+- [External agent usage guide](AGENTS.md)
+
+Connect is design-stage; Verify currently exposes offline digest verification; Release is a synthetic preview. Integration request submission and MCP are not currently available. No payment authority or settlement execution is offered.
