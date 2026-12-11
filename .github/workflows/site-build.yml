@@ -1,0 +1,13 @@
+name: Public website build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 site/build.py
+      - run: test -f site/dist/capabilities.json && test -f site/dist/research.html
