@@ -30,5 +30,23 @@
   "payment_authority": false,
   "settlement_execution": false,
   "mcp_available": false,
-  "website": "https://paygod.net"
+  "website": "https://paygod.net",
+  "site_scope": {
+    "schema": "paygod-site-scope-1",
+    "mode": "PUBLIC_PROTOTYPE",
+    "authority": "NONE",
+    "settlement": "NOT_EVALUATED",
+    "available": [
+      "synthetic_service_acceptance_examples",
+      "offline_receipt_digest_verification"
+    ],
+    "proposed": [
+      "external_adapters",
+      "standalone_verification",
+      "recipient_controlled_trust",
+      "local_conformance",
+      "mcp_discovery"
+    ],
+    "integration_status": "CANDIDATES_ONLY"
+  }
 }
