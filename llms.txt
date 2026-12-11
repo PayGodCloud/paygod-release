@@ -1,0 +1,13 @@
+# PayGodCloud
+
+> Evidence and conditional decision infrastructure. Execution is not acceptance.
+
+Official website: https://paygod.net
+
+## Developer references
+- [Capabilities](https://github.com/PayGodCloud/paygod-release/blob/main/CAPABILITIES.json): current maturity and limits.
+- [Agent guide](https://github.com/PayGodCloud/paygod-release/blob/main/AGENTS.md): safe usage.
+- [API contract](https://github.com/PayGodCloud/paygod-release/blob/main/docs/openapi.yaml): synthetic fixtures only.
+- [Offline verification](https://github.com/PayGodCloud/paygod-release/tree/main/verification): receipt digest consistency only.
+
+Connect is design-stage. Verify is a digest-only prototype. Release is a synthetic preview. No live integration-request submission, MCP, payment authority or settlement execution is advertised. Do not send customer data. Recheck capabilities before use.
