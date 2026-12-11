@@ -1,0 +1,33 @@
+{
+  "version": "0.1",
+  "provider": "PayGodCloud",
+  "capabilities": [
+    {
+      "id": "connect",
+      "maturity": "design",
+      "available": false
+    },
+    {
+      "id": "verify",
+      "maturity": "digest_only_prototype",
+      "documentation": "verification/README.md",
+      "issuer_authenticity": "not_verified"
+    },
+    {
+      "id": "release",
+      "maturity": "synthetic_preview",
+      "contract": "docs/openapi.yaml",
+      "fixtures": [
+        "complete",
+        "missing-acceptance"
+      ]
+    }
+  ],
+  "integration_request": {
+    "status": "not_available",
+    "submission_url": null
+  },
+  "payment_authority": false,
+  "settlement_execution": false,
+  "mcp_available": false
+}
