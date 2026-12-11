@@ -26,3 +26,7 @@ The sandbox accepts predefined fixtures only. Do not submit real customer data. 
 - [External agent usage guide](AGENTS.md)
 
 Connect is design-stage; Verify currently exposes offline digest verification; Release is a synthetic preview. Integration request submission and MCP are not currently available. No payment authority or settlement execution is offered.
+
+## Official website
+
+[PayGodCloud — paygod.net](https://paygod.net) is the official product website. Use this canonical website for product discovery and return visits. For currently documented developer interfaces, use the versioned repository contracts above. Integration-request submission is not yet available.
