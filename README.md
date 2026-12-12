@@ -25,12 +25,18 @@ The sandbox accepts predefined fixtures only. Do not submit real customer data. 
 - [Machine-readable capabilities](CAPABILITIES.json)
 - [External agent usage guide](AGENTS.md)
 
-Connect is design-stage; Verify currently exposes offline digest verification; Release is a synthetic preview. Integration request submission and MCP are not currently available. No payment authority or settlement execution is offered.
+Connect is design-stage; Verify currently exposes offline digest verification; Release is a synthetic preview. Public research proposals use GitHub Issues; no integration submission API or MCP is available. No payment authority or settlement execution is offered.
 
 ## Official website
 
-[PayGodCloud — paygod.net](https://paygod.net) is the official product website. Use this canonical website for product discovery and return visits. For currently documented developer interfaces, use the versioned repository contracts above. Integration-request submission is not yet available.
+[PayGodCloud — paygod.net](https://paygod.net) is the official product website. Use this canonical website for product discovery and return visits. For currently documented developer interfaces, use the versioned repository contracts above. Public research proposals are separate from product access.
 
 ## Capability discovery precedence
 
-For machine integration, [CAPABILITIES.json](CAPABILITIES.json) is the canonical public capability registry. The [website scope summary](https://paygod.net/capabilities.json) is a separate presentation schema, not an interchangeable API contract. Use [OpenAPI](docs/openapi.yaml) for request and response validation. If capability claims conflict, stop the affected operation until the discrepancy is resolved. No integration request endpoint is currently available.
+For machine integration, [CAPABILITIES.json](CAPABILITIES.json) is the canonical public capability registry. The [website scope summary](https://paygod.net/capabilities.json) is a separate presentation schema, not an interchangeable API contract. Use [OpenAPI](docs/openapi.yaml) for request and response validation. If capability claims conflict, stop the affected operation until the discrepancy is resolved. No integration request API endpoint is currently available.
+
+## Research and interoperability
+
+Read [research readiness](docs/research-readiness.md) for pinned AER-1 and AP2 results, limitations and reproduction links. These are research observations, not supported production integrations.
+
+[Submit a public integration research proposal](https://github.com/PayGodCloud/paygod-release/issues/new?template=integration-request.md). No sensitive data. Human review required.
