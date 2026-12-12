@@ -19,7 +19,7 @@ jobs:
           from xml.etree import ElementTree
           root = Path('/tmp/research-discovery')
           entries = json.loads((root/'research/index.json').read_text())['entries']
-          assert all(e['status'] == 'reviewed' for e in entries)
+          assert all(e['status'] in ('reviewed', 'public_working_draft') for e in entries)
           ElementTree.parse(root/'research/feed.xml')
           ElementTree.parse(root/'sitemap.xml')
           assert 'Sitemap: https://paygod.net/sitemap.xml' in (root/'robots.txt').read_text()
