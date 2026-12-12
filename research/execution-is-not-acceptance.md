@@ -1,6 +1,6 @@
 # Execution Is Not Acceptance
 
-Status: draft technical note, 2026-12-12. PayGodCloud research.
+PG-R-001 | v0.1 | Public working draft, 2026-12-12. PayGodCloud research. Not peer reviewed.
 
 A successful execution record does not by itself establish that a delivered service satisfies a defined agreement. Mandate conformance, execution evidence, decision-layer approval, receipt verification and service acceptance answer different questions.
 
@@ -12,3 +12,6 @@ Represent acceptance as a separate claim bound to the agreement revision and tra
 
 ## Limits and review
 Synthetic research only. No payment authority, settlement execution, issuer authenticity or independent replication established. This is not a peer-reviewed publication or an agreed additional AP2 column. [Public research question](https://github.com/google-agentic-commerce/AP2/issues/402#issuecomment-7653309272).
+
+## Related work and reproducibility
+The external joined comparison is a separate working draft by its respective authors: https://github.com/stafordtituss/amep/blob/main/interop/ap2/joint-note/DRAFT.md . PayGodCloud does not claim authorship or endorsement. Our pinned research revision is https://github.com/PayGodCloud/paygod-release/tree/c5fd98e32bd04761d9400488e4230f79907e2086/interop/evidence-assessment . The AP2 mapping checks four source hashes and one selected payment; the separate AER-1 local execution does not establish issuer authenticity. Feedback on the proposed acceptance claim is invited through the existing AP2 discussion or PayGodCloud public research proposals.
