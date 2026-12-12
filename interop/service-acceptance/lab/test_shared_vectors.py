@@ -36,9 +36,8 @@ class SharedVectors(unittest.TestCase):
     def test_absence_representation(self):
         e,a=self.get('STD-006')
         self.assertIsNone(e['envelope'])
-        # The current portable verifier treats null as invalid; missing-claim
-        # semantics require a separate adapter, not a successful validation.
-        self.assertEqual(self.check('STD-006')['progression'],'WITHHOLD')
+        r=self.check('STD-006')
+        self.assertEqual((r['envelope'],r['acceptance'],r['progression']),('ABSENT','UNKNOWN','WITHHOLD'))
     def test_revocation(self):
         e0,a0=self.get('STD-007','prior')
         e1,a1=self.get('STD-007')
