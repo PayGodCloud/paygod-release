@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PayGod Evidence Assessment v0.1 research",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evidence_sha256",
+    "verifier",
+    "native_verdict",
+    "provenance",
+    "integrity",
+    "issuer_authenticity",
+    "context_binding",
+    "acceptance",
+    "replay",
+    "authority",
+    "settlement",
+    "release"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "evidence_sha256": {
+      "$ref": "#/$defs/digest"
+    },
+    "verifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "distribution_sha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "distribution_sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "native_verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "exit_code",
+        "source_ref"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "provenance": {
+      "enum": [
+        "LOCAL_EXECUTION",
+        "UPSTREAM_REPORTED_NOT_RERUN"
+      ]
+    },
+    "integrity": {
+      "$ref": "#/$defs/assessment"
+    },
+    "issuer_authenticity": {
+      "$ref": "#/$defs/assessment"
+    },
+    "context_binding": {
+      "$ref": "#/$defs/assessment"
+    },
+    "acceptance": {
+      "$ref": "#/$defs/assessment"
+    },
+    "replay": {
+      "$ref": "#/$defs/assessment"
+    },
+    "authority": {
+      "const": "NONE"
+    },
+    "settlement": {
+      "const": "NOT_EVALUATED"
+    },
+    "release": {
+      "const": "WITHHELD_NOT_RUN"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "provenance": {
+            "const": "UPSTREAM_REPORTED_NOT_RERUN"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "native_verdict": {
+            "properties": {
+              "exit_code": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "source_ref"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "NOT_EVALUATED",
+            "PASS",
+            "REJECTED",
+            "ERROR",
+            "UNVERIFIED",
+            "MISSING",
+            "CONFLICT"
+          ]
+        },
+        "source_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "NOT_EVALUATED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "source_ref": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "source_ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
