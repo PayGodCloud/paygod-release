@@ -6,6 +6,14 @@ Verifiable service acceptance for agent-mediated transactions.
 
 PayGod Release evaluates evidence against defined service acceptance requirements and produces verifiable decision records.
 
+## PayGodCloud — direction
+
+**Verifiable Obligation Infrastructure** — From delegated authority to evidence-bound decisions.
+
+PayGodCloud is developing infrastructure for evaluating evidence against defined obligations, their revisions, the authority of relevant parties and applicable policies. PayGod Release is the current synthetic preview of one part of this direction: service acceptance. Execution evidence, acceptance, authorization for subsequent action and settlement are distinct judgments. The project seeks interoperability with existing standards and policy engines rather than replacing them.
+
+This is a research and product direction, not a claim of a production obligation platform, a new standard, legal enforceability, payment authority or settlement capability.
+
 ## Preview
 
 The current prototype supports synthetic service acceptance scenarios. It does not authorize payments or execute settlement.
