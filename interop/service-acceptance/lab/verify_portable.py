@@ -6,6 +6,7 @@ import json
 import sys
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from typed_claim import assess_envelope
+from role_policy import assess_roles
 
 MAX_FILE=1024*1024
 CONTEXT_FIELDS={'schema','agreement_revision','transaction','acceptor','agreement_digest','receipt_digest','output_digest'}
@@ -54,6 +55,10 @@ def evaluate(e,a):
     if any(type(v) is not str for v in e['artifacts'].values()):
         raise ValueError('invalid artifact encoding')
     files={k:base64.b64decode(v,validate=True) for k,v in e['artifacts'].items()}
+    if e['envelope'] is None:
+        # Explicit absence in supplied inputs, not proof of global nonexistence.
+        result=assess_roles([],ctx,e['snapshot'],Ed25519PublicKey.from_public_bytes(bytes.fromhex(a['root'])),a['snapshot_pin'],files,a['now'],e['policy'],a['policy_pin'],a['executor'])
+        return dict(envelope='ABSENT',**result)
     return assess_envelope(e['envelope'],Ed25519PublicKey.from_public_bytes(bytes.fromhex(a['transport'])),ctx,e['snapshot'],Ed25519PublicKey.from_public_bytes(bytes.fromhex(a['root'])),a['snapshot_pin'],files,a['now'],e['policy'],a['policy_pin'],a['executor'])
 
 def main(argv):
