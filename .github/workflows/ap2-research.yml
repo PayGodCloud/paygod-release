@@ -1,0 +1,10 @@
+name: AP2 acceptance research
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  synthetic-sidecar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 interop/ap2/reproduce.py

@@ -1,0 +1,10 @@
+name: AP2 acceptance context binding
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  binding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 interop/ap2/test_binding.py
