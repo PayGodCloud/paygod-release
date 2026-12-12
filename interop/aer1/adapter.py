@@ -3,6 +3,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 FIXTURE = "c28e45d6d5ee4e532a1f2191e72fe2bccb70fe9d3ee746f54958f2e3e363dd6f"
@@ -13,8 +14,15 @@ def assess(path, executable):
     if digest != FIXTURE:
         raise ValueError("Outside pinned fixture scope")
     receipt = json.loads(raw)
-    proc = subprocess.run([executable, str(path)], capture_output=True,
-                          text=True, timeout=30, check=False)
+    # Verify a private snapshot, not the caller-controlled original path.
+    with tempfile.TemporaryDirectory(prefix='paygod-aer1-') as directory:
+        snapshot = Path(directory) / 'receipt.json'
+        snapshot.write_bytes(raw)
+        snapshot.chmod(0o400)
+        proc = subprocess.run([executable, str(snapshot)], capture_output=True,
+                              text=True, timeout=30, check=False)
+        if snapshot.read_bytes() != raw:
+            raise ValueError('Verification snapshot changed')
     return {
         "receipt_sha256": digest,
         "receipt_id_claim": receipt["id"],
