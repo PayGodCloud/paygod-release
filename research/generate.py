@@ -17,11 +17,11 @@ def render_article(entry, target, source_root):
         raise ValueError("Article source digest mismatch")
     body = raw.decode("utf-8")
     title = escape(entry["title"])
-    metadata = {"@context":"https://schema.org","@type":"TechArticle","headline":entry["title"],"datePublished":entry["date"],"url":entry["url"],"publisher":{"@type":"Organization","name":"PayGodCloud"},"citation":entry["sources"]}
+    metadata = {"@context":"https://schema.org","@type":"TechArticle","headline":entry["title"],"datePublished":entry["date"],"url":entry["url"],"publisher":{"@type":"Organization","name":"PayGodCloud"},"citation":entry["sources"],"creativeWorkStatus":entry["status"]}
     structured = json.dumps(metadata, ensure_ascii=True).replace("<", "\\u003c")
     links = "".join('<li><a href="'+escape(u,quote=True)+'">'+escape(u)+'</a></li>' for u in entry["sources"])
     limits = "".join("<li>"+escape(x)+"</li>" for x in entry["limitations"])
-    html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><link rel="canonical" href="'+escape(entry["url"],quote=True)+'"><script type="application/ld+json">'+structured+'</script></head><body><main><h1>'+title+'</h1><p>PayGodCloud technical note — '+escape(entry["date"])+'</p><pre style="white-space:pre-wrap">'+escape(body)+'</pre><h2>Sources</h2><ul>'+links+'</ul><h2>Limitations</h2><ul>'+limits+'</ul><p>Source SHA-256: '+entry["source_sha256"]+'</p><a href="/research.html">Research index</a></main></body></html>'
+    html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><link rel="canonical" href="'+escape(entry["url"],quote=True)+'"><script type="application/ld+json">'+structured+'</script></head><body><main><h1>'+title+'</h1><p>PayGodCloud technical note — '+escape(entry["date"])+' — '+escape(entry["status"])+'</p><pre style="white-space:pre-wrap">'+escape(body)+'</pre><h2>Sources</h2><ul>'+links+'</ul><h2>Limitations</h2><ul>'+limits+'</ul><p>Source SHA-256: '+entry["source_sha256"]+'</p><a href="/research.html">Research index</a></main></body></html>'
     (target / (entry["id"]+".html")).write_text(html,encoding="utf-8")
 
 def generate(catalog, out, source_root=ROOT):
@@ -36,9 +36,9 @@ def generate(catalog, out, source_root=ROOT):
         seen.add(ident)
         if entry["status"] == "draft":
             continue
-        if entry["status"] != "reviewed":
+        if entry["status"] not in ("reviewed", "public_working_draft"):
             raise ValueError("Unknown editorial status")
-        if not entry.get("review_ref") or not entry.get("sources") or not entry.get("limitations"):
+        if not (entry.get("review_ref") if entry["status"] == "reviewed" else entry.get("publication_ref")) or not entry.get("sources") or not entry.get("limitations"):
             raise ValueError("Missing review or evidence metadata")
         date.fromisoformat(entry["date"])
         if entry["url"] != BASE + "/research/" + ident + ".html":
@@ -59,7 +59,7 @@ def generate(catalog, out, source_root=ROOT):
     (target / "index.json").write_text(json.dumps({"schema_version":"0.1","entries":entries}, indent=2)+"\n", encoding="utf-8")
     rss = Element("rss", version="2.0")
     channel = SubElement(rss, "channel")
-    for key, value in [("title","PayGod Research"),("link",BASE+"/research.html"),("description","Reviewed technical research and evidence")]:
+    for key, value in [("title","PayGod Research"),("link",BASE+"/research.html"),("description","Public technical notes and working drafts")]:
         SubElement(channel,key).text=value
     for entry in entries:
         item = SubElement(channel,"item")
