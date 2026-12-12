@@ -1,5 +1,5 @@
 {
-  "version": "0.1",
+  "version": "0.2",
   "provider": "PayGodCloud",
   "capabilities": [
     {
@@ -24,8 +24,9 @@
     }
   ],
   "integration_request": {
-    "status": "not_available",
-    "submission_url": null
+    "status": "public_research_proposals",
+    "submission_url": "https://github.com/PayGodCloud/paygod-release/issues/new?template=integration-request.md",
+    "submission_api": false
   },
   "payment_authority": false,
   "settlement_execution": false,
@@ -47,6 +48,15 @@
       "local_conformance",
       "mcp_discovery"
     ],
-    "integration_status": "CANDIDATES_ONLY"
+    "integration_status": "CANDIDATES_ONLY",
+    "research": {
+      "status": "RESEARCH_ONLY",
+      "documentation": "https://github.com/PayGodCloud/paygod-release/blob/main/docs/research-readiness.md"
+    },
+    "integration_request": {
+      "status": "PUBLIC_RESEARCH_PROPOSALS",
+      "submission_url": "https://github.com/PayGodCloud/paygod-release/issues/new?template=integration-request.md",
+      "submission_api": false
+    }
   }
 }

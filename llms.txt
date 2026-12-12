@@ -10,4 +10,7 @@ Official website: https://paygod.net
 - [API contract](https://github.com/PayGodCloud/paygod-release/blob/main/docs/openapi.yaml): synthetic fixtures only.
 - [Offline verification](https://github.com/PayGodCloud/paygod-release/tree/main/verification): receipt digest consistency only.
 
-Connect is design-stage. Verify is a digest-only prototype. Release is a synthetic preview. No live integration-request submission, MCP, payment authority or settlement execution is advertised. Do not send customer data. Recheck capabilities before use.
+Connect is design-stage. Verify is a digest-only prototype. Release is a synthetic preview. No integration submission API, MCP, payment authority or settlement execution is advertised. Do not send customer data. Recheck capabilities before use.
+
+- [Research readiness](https://github.com/PayGodCloud/paygod-release/blob/main/docs/research-readiness.md): pinned research results, not production capabilities.
+- [Public integration research proposals](https://github.com/PayGodCloud/paygod-release/issues/new?template=integration-request.md): GitHub Issues, human review, no sensitive data.
