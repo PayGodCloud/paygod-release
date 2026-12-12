@@ -47,3 +47,17 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(ElementTree.parse(out/"research/feed.xml").findtext("channel/item/title"),"A & B")
             self.assertIn(entry["url"],(out/"sitemap.xml").read_text())
             self.assertIn("&lt;script&gt;",(out/"research/note.html").read_text())
+
+    def test_public_working_draft_requires_permission(self):
+        with tempfile.TemporaryDirectory() as d:
+            out=Path(d)
+            raw=b"Working draft, not peer reviewed."
+            (out/"note.md").write_bytes(raw)
+            e={"id":"note","status":"public_working_draft","sources":["https://example.org/source"],"limitations":["Not peer reviewed"],"date":"2026-12-12","url":"https://paygod.net/research/note.html","title":"Note","summary":"Draft","source_sha256":hashlib.sha256(raw).hexdigest()}
+            catalog={"schema_version":"0.1","entries":[e]}
+            with self.assertRaises(ValueError):
+                generate(catalog,out,out)
+            e["publication_ref"]="test-only authorization"
+            generate(catalog,out,out)
+            self.assertIn("public_working_draft",(out/"research/note.html").read_text())
+            self.assertEqual(json.loads((out/"research/index.json").read_text())["entries"],[e])
