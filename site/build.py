@@ -16,7 +16,7 @@ def build():
         if name.endswith(".html"):
             for href in re.findall(r'href="([^"]+)"', (ROOT / name).read_text(encoding="utf-8")):
                 path = href.split("#", 1)[0]
-                if path and path != "./" and not path.startswith("https://") and path not in (*FILES, 'research/index.json', 'research/feed.xml', 'sitemap.xml'):
+                if path and path != "./" and not path.startswith("https://") and path not in (*FILES, 'research/index.json', 'research/feed.xml', 'sitemap.xml', 'research/execution-is-not-acceptance.html'):
                     raise ValueError("Unexpected local link: " + path)
     scope = json.loads((ROOT / "capabilities.json").read_text(encoding="utf-8"))
     if scope.get("authority") != "NONE" or scope.get("settlement") != "NOT_EVALUATED" or scope.get("integration_status") != "CANDIDATES_ONLY":
@@ -36,6 +36,12 @@ def build():
     sys.path.insert(0, str(ROOT.parent / "research"))
     from generate import generate
     generate(json.loads((ROOT.parent / "research/catalog.json").read_text(encoding="utf-8")), out)
+    for name in FILES:
+        if name.endswith(".html"):
+            for href in re.findall(r\'href="([^"]+)"\', (out / name).read_text(encoding="utf-8")):
+                path = href.split("#", 1)[0]
+                if path and path != "./" and not path.startswith("https://") and not (out / path).is_file():
+                    raise ValueError("Missing generated link: " + path)
     print("STATIC_SITE_BUILD_OK", len(FILES))
 
 if __name__ == "__main__":
