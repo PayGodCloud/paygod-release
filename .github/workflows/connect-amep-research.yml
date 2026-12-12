@@ -59,6 +59,23 @@ jobs:
         run: |
           set -euo pipefail
           python interop/connect-amep/native_check.py upstream-amep | tee connect-observed/native-check.json
+      - name: Obtain pinned historical OPA release and check publisher checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://github.com/open-policy-agent/opa/releases/download/v1.0.0
+          mkdir -p "$RUNNER_TEMP/opa-baseline"
+          cd "$RUNNER_TEMP/opa-baseline"
+          curl --fail --location --retry 2 --proto '=https' "$base/opa_linux_amd64_static" -o opa_linux_amd64_static
+          curl --fail --location --retry 2 --proto '=https' "$base/opa_linux_amd64_static.sha256" -o opa_linux_amd64_static.sha256
+          sha256sum -c opa_linux_amd64_static.sha256
+          sha256sum opa_linux_amd64_static
+          chmod +x opa_linux_amd64_static
+      - name: Compare native verification and captured verification; exercise policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          python interop/connect-amep/measure.py upstream-amep "$RUNNER_TEMP/opa-baseline/opa_linux_amd64_static" | tee connect-observed/measurement.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
