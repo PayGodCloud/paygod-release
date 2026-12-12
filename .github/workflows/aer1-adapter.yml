@@ -10,6 +10,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Run adapter unit tests
+        run: python3 -m unittest discover -s interop/aer1 -p 'test_adapter.py' -v
       - name: Prepare pinned reference fixture and verifier
         run: |
           curl -fsSL --max-time 60 https://raw.githubusercontent.com/zambodotdev/aer1-kit/fcb61a2c54f546b6a643ab1d8d9556c13997a268/base/test-vectors/valid/receipt-03-live.json -o /tmp/receipt.json
