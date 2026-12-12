@@ -49,3 +49,23 @@ jobs:
           else:
               raise AssertionError('Changed fixture accepted')
           PY
+      - name: Prepare separate schema validation environment
+        run: |
+          python3 -m venv /tmp/eac-env
+          /tmp/eac-env/bin/pip install --only-binary=:all: jsonschema==4.23.0
+      - name: Map actual adapter output offline
+        run: |
+          source_ref="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}#attempt-${GITHUB_RUN_ATTEMPT}"
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs env -i PATH=/usr/bin:/bin HOME=/tmp /tmp/eac-env/bin/python interop/evidence-assessment/map_aer1.py /tmp/assessment.json "$source_ref" > /tmp/eac-record.json
+          cat /tmp/eac-record.json
+          /tmp/eac-env/bin/python - <<'PY'
+          import json
+          r = json.load(open('/tmp/eac-record.json'))
+          assert r['native_verdict']['value'] == 'PASS'
+          assert r['native_verdict']['exit_code'] == 0
+          assert r['provenance'] == 'LOCAL_EXECUTION'
+          assert r['authority'] == 'NONE'
+          assert r['release'] == 'WITHHELD_NOT_RUN'
+          assert all(r[k]['status'] == 'NOT_EVALUATED' for k in ('integrity','issuer_authenticity','context_binding','acceptance','replay'))
+          print('AER1 CONTRACT MAPPING: PASS')
+          PY
