@@ -72,7 +72,7 @@ def verify_capture(bundle, expected_sha256):
             raise ValueError("invalid encoded size")
         raw = base64.b64decode(encoded, validate=True)
         rebuilt = capture(raw)
-        if bundle != rebuilt:
+        if json.dumps(bundle,sort_keys=True,allow_nan=False) != json.dumps(rebuilt,sort_keys=True,allow_nan=False):
             return dict(result, integrity="CAPTURE_MISMATCH")
         if rebuilt["source_sha256"] != expected_sha256:
             return dict(result, integrity="RECIPIENT_PIN_MISMATCH")
