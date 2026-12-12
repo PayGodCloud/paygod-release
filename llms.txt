@@ -1,6 +1,6 @@
 # PayGodCloud
 
-> Evidence and conditional decision infrastructure. Execution is not acceptance.
+> Verifiable Obligation Infrastructure — From delegated authority to evidence-bound decisions. Research and product direction; not a production obligation platform. Execution is not acceptance.
 
 Official website: https://paygod.net
 
