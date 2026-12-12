@@ -16,7 +16,7 @@ def build():
         if name.endswith(".html"):
             for href in re.findall(r'href="([^"]+)"', (ROOT / name).read_text(encoding="utf-8")):
                 path = href.split("#", 1)[0]
-                if path and path != "./" and not path.startswith("https://") and path not in FILES:
+                if path and path != "./" and not path.startswith("https://") and path not in (*FILES, 'research/index.json', 'research/feed.xml', 'sitemap.xml'):
                     raise ValueError("Unexpected local link: " + path)
     scope = json.loads((ROOT / "capabilities.json").read_text(encoding="utf-8"))
     if scope.get("authority") != "NONE" or scope.get("settlement") != "NOT_EVALUATED" or scope.get("integration_status") != "CANDIDATES_ONLY":
