@@ -1,0 +1,40 @@
+name: Research discovery
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s research -p 'test_*.py' -v
+      - run: |
+          python3 research/generate.py /tmp/research-discovery
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from xml.etree import ElementTree
+          root = Path('/tmp/research-discovery')
+          entries = json.loads((root/'research/index.json').read_text())['entries']
+          assert all(e['status'] in ('reviewed', 'public_working_draft') for e in entries)
+          ElementTree.parse(root/'research/feed.xml')
+          ElementTree.parse(root/'sitemap.xml')
+          assert 'Sitemap: https://paygod.net/sitemap.xml' in (root/'robots.txt').read_text()
+          print('RESEARCH DISCOVERY PASS')
+          PY
+      - run: |
+          python3 site/build.py
+          python3 - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          root=Path('site/dist')
+          entries=json.loads((root/'research/index.json').read_text())['entries']
+          for e in entries:
+              assert (root/'research'/(e['id']+'.html')).is_file()
+              assert hashlib.sha256(Path('research',e['id']+'.md').read_bytes()).hexdigest()==e['source_sha256']
+          print('PUBLIC ARTICLE SOURCE DIGESTS:', [(e['id'],e['source_sha256']) for e in entries])
+          print('PG-R-001 SOURCE SHA256:', hashlib.sha256(Path('research/execution-is-not-acceptance.md').read_bytes()).hexdigest())
+          PY

@@ -14,3 +14,9 @@ Connect is design-stage. Verify is a digest-only prototype. Release is a synthet
 
 - [Research readiness](https://github.com/PayGodCloud/paygod-release/blob/main/docs/research-readiness.md): pinned research results, not production capabilities.
 - [Public integration research proposals](https://github.com/PayGodCloud/paygod-release/issues/new?template=integration-request.md): GitHub Issues, human review, no sensitive data.
+
+## Research discovery
+- [Research library](https://paygod.net/research.html): technical notes and research boundaries.
+- [Research index](https://paygod.net/research/index.json): public working drafts and reviewed records, sources and limitations.
+- [Research feed](https://paygod.net/research/feed.xml): published technical notes.
+Research records are informational, not authority grants or production capabilities. An empty index means no public research articles are published.
