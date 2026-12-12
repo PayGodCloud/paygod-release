@@ -52,3 +52,26 @@ jobs:
             interop/service-acceptance/lab/native-dsse/go.sum
             interop/service-acceptance/lab/shared-test/SHA256SUMS
           if-no-files-found: warn
+      - name: Obtain historical OPA baseline for composition
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://github.com/open-policy-agent/opa/releases/download/v1.0.0
+          mkdir -p "$RUNNER_TEMP/opa-baseline"
+          cd "$RUNNER_TEMP/opa-baseline"
+          curl --fail --location --retry 2 --proto '=https' "$base/opa_linux_amd64_static" -o opa_linux_amd64_static
+          curl --fail --location --retry 2 --proto '=https' "$base/opa_linux_amd64_static.sha256" -o opa_linux_amd64_static.sha256
+          sha256sum -c opa_linux_amd64_static.sha256
+          sha256sum opa_linux_amd64_static
+          chmod +x opa_linux_amd64_static
+      - name: Compose native verification facts with OPA
+        shell: bash
+        run: |
+          set -o pipefail
+          python run_native_composition.py "$RUNNER_TEMP/opa-baseline/opa_linux_amd64_static" shared-test native-dsse-results.json | tee native-composition-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-composition-research
+          path: interop/service-acceptance/lab/native-composition-results.json
+          if-no-files-found: warn
