@@ -41,7 +41,7 @@ class DiscoveryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 generate(catalog,out,out)
             source.write_bytes(raw)
-            generate(catalog,out)
+            generate(catalog,out,out)
             self.assertEqual(json.loads((out/"research/index.json").read_text())["entries"],[entry])
             from xml.etree import ElementTree
             self.assertEqual(ElementTree.parse(out/"research/feed.xml").findtext("channel/item/title"),"A & B")
