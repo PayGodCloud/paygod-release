@@ -22,8 +22,20 @@ func (v verifier) Verify(_ context.Context, data, sig []byte) error {
     if !ed25519.Verify(v.key,data,sig) { return fmt.Errorf("invalid signature") }
     return nil
 }
-type evidence struct { Envelope *dsse.Envelope `json:"envelope"` }
-type anchors struct { Transport string `json:"transport"` }
+type evidence struct {
+    Envelope *dsse.Envelope `json:"envelope"`
+    Snapshot json.RawMessage `json:"snapshot"`
+    Policy json.RawMessage `json:"policy"`
+    Artifacts map[string]string `json:"artifacts"`
+}
+type anchors struct {
+    Transport string `json:"transport"`
+    Root string `json:"root"`
+    SnapshotPin string `json:"snapshot_pin"`
+    PolicyPin string `json:"policy_pin"`
+    Context map[string]string `json:"context"`
+    Now int `json:"now"`
+}
 type corpus[T any] struct {
     Schema string `json:"schema"`
     Cases map[string]map[string]T `json:"cases"`
@@ -35,6 +47,7 @@ type row struct {
     Type string `json:"application_type_check"`
     Match bool `json:"match"`
     Error string `json:"native_error,omitempty"`
+    Inner *innerFacts `json:"inner_facts,omitempty"`
     PayloadSHA string `json:"verified_payload_sha256,omitempty"`
 }
 func read[T any](path string, hashes map[string]string) T {
@@ -72,7 +85,11 @@ func main(){
                     r.Native="VERIFIED"
                     r.PayloadSHA=fmt.Sprintf("%x",sha256.Sum256(body))
                     r.Type="MISMATCH"
-                    if ev.Envelope.PayloadType=="https://example.invalid/sac-lab/signed-claim/v1" { r.Type="MATCH" }
+                    if ev.Envelope.PayloadType=="https://example.invalid/sac-lab/signed-claim/v1" {
+                        r.Type="MATCH"
+                        facts:=inner(ev,anchor,body)
+                        r.Inner=&facts
+                    }
                 }
             }
             wantSig,wantType:="VERIFIED","MATCH"
@@ -80,11 +97,17 @@ func main(){
             if i==3 { wantSig,wantType="REJECTED","NOT_EVALUATED" }
             if i==6 { wantSig,wantType="NOT_APPLICABLE","NOT_EVALUATED" }
             r.Match=r.Native==wantSig && r.Type==wantType
+            if wantSig=="VERIFIED" && wantType=="MATCH" {
+                f:=r.Inner
+                r.Match=r.Match && f!=nil && f.SnapshotPin && f.RootSignature && f.PolicyPin && f.ClaimSignature && f.Context && f.Scope && f.Outcome=="ACCEPTED" && f.Artifacts==(i!=4) && f.Active==(!(i==7 && phase=="current"))
+            } else {
+                r.Match=r.Match && r.Inner==nil
+            }
             all=all&&r.Match
             rows=append(rows,r)
         }
     }
-    result:=map[string]any{"scope":"native DSSE signature subtest only; no inner acceptance or authority verification","library":"go-securesystemslib v0.11.0","input_sha256":hashes,"rows":rows,"full_comparison":"NOT_RUN","payment_authority":false,"settlement_execution":false}
+    result:=map[string]any{"scope":"native DSSE plus independent Go inner checks on synthetic corpus; no end-to-end Arm A","library":"go-securesystemslib v0.11.0","input_sha256":hashes,"rows":rows,"full_comparison":"NOT_RUN","payment_authority":false,"settlement_execution":false}
     enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ")
     if err:=enc.Encode(result);err!=nil { panic(err) }
     if !all { os.Exit(1) }
