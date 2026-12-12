@@ -38,7 +38,7 @@ def build():
     generate(json.loads((ROOT.parent / "research/catalog.json").read_text(encoding="utf-8")), out)
     for name in FILES:
         if name.endswith(".html"):
-            for href in re.findall(r\'href="([^"]+)"\', (out / name).read_text(encoding="utf-8")):
+            for href in re.findall(r'href="([^"]+)"', (out / name).read_text(encoding="utf-8")):
                 path = href.split("#", 1)[0]
                 if path and path != "./" and not path.startswith("https://") and not (out / path).is_file():
                     raise ValueError("Missing generated link: " + path)
