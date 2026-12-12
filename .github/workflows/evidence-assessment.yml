@@ -1,0 +1,20 @@
+name: Evidence assessment schema research
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare research validator
+        run: |
+          python3 -m venv /tmp/eac-env
+          /tmp/eac-env/bin/pip install --only-binary=:all: jsonschema==4.23.0
+          /tmp/eac-env/bin/pip freeze
+      - name: Validate contract and negative cases offline
+        run: |
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs env -i PATH=/usr/bin:/bin HOME=/tmp /tmp/eac-env/bin/python -m unittest discover -s interop/evidence-assessment -p 'test_schema.py' -v
