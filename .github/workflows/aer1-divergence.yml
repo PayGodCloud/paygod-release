@@ -1,0 +1,45 @@
+name: AER-1 divergence investigation
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch pinned fixtures and CLI
+        run: |
+          git init /tmp/aer-kit
+          git -C /tmp/aer-kit fetch --depth=1 https://github.com/zambodotdev/aer1-kit.git fcb61a2c54f546b6a643ab1d8d9556c13997a268
+          git -C /tmp/aer-kit checkout --detach FETCH_HEAD
+          test "$(git -C /tmp/aer-kit rev-parse HEAD)" = fcb61a2c54f546b6a643ab1d8d9556c13997a268
+          python3 -m venv /tmp/aer-env
+          /tmp/aer-env/bin/pip install --only-binary=:all: aer1-verify==0.2.22
+          /tmp/aer-env/bin/pip freeze
+      - name: Record every case without early termination
+        run: |
+          python3 - <<'PY'
+          import pathlib, json, hashlib, base64
+          root = pathlib.Path('/tmp/aer-kit/base/test-vectors/valid')
+          for name in ('receipt-01.json','receipt-02.json','receipt-03-live.json'):
+              p = root / name
+              r = json.loads(p.read_bytes())
+              raw = base64.b64decode(r['canonical_bytes'], validate=True)
+              print(name, 'sha256', hashlib.sha256(p.read_bytes()).hexdigest(), 'schema', r.get('receipt_schema_version'))
+              obj = json.loads(raw)
+              for sort in (False, True):
+                  encoded = json.dumps(obj, sort_keys=sort, separators=(',', ':'), ensure_ascii=False).encode()
+                  print('python_compact_sort', sort, 'matches', encoded == raw)
+              r['output_hash'] = 'sha256:' + '0'*64
+              pathlib.Path('/tmp/mutated-'+name).write_text(json.dumps(r))
+          PY
+          for name in receipt-01.json receipt-02.json receipt-03-live.json; do
+            for path in "/tmp/aer-kit/base/test-vectors/valid/$name" "/tmp/mutated-$name"; do
+              echo "CASE $path"
+              rc=0
+              sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups env -i PATH=/usr/bin:/bin HOME=/tmp /tmp/aer-env/bin/aer1-verify "$path" || rc=$?
+              echo "CASE_EXIT $path $rc"
+              if [ "$rc" -gt 1 ]; then echo "Unexpected exit; investigate infrastructure"; fi
+            done
+          done
+          echo "Diagnostic collection only; workflow success is not receipt conformance."
