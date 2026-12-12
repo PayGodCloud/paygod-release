@@ -32,3 +32,14 @@ jobs:
           name: comparison-b
           path: interop/service-acceptance/lab/comparison-b.json
           if-no-files-found: warn
+      - name: Generate deterministic synthetic portable fixture
+        run: |
+          mkdir -p portable-test
+          python portable_fixture.py evidence > portable-test/evidence.json
+          python portable_fixture.py anchors > portable-test/anchors.json
+          (cd portable-test && sha256sum evidence.json anchors.json > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portable-synthetic-fixture
+          path: interop/service-acceptance/lab/portable-test/
+          if-no-files-found: error
