@@ -1,0 +1,20 @@
+name: AER-1 native baseline
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch pinned public reference kit
+        run: |
+          git init /tmp/aer1
+          git -C /tmp/aer1 fetch --depth=1 https://github.com/zambodotdev/aer1-kit.git fcb61a2c54f546b6a643ab1d8d9556c13997a268
+          git -C /tmp/aer1 checkout --detach FETCH_HEAD
+          test "$(git -C /tmp/aer1 rev-parse HEAD)" = fcb61a2c54f546b6a643ab1d8d9556c13997a268
+      - name: Run reference corpus without network or repository credentials
+        run: |
+          set -o pipefail
+          sudo unshare --net -- env -i PATH=/usr/bin:/bin HOME=/tmp python3 /tmp/aer1/conformance.py | tee /tmp/aer1-result.txt
+          grep -Fx 'CONFORMANCE OK: 143 vectors, 146 checks, sha256:4ea44dc07125a6f9b7fa472450a30fb56265771cfe87b1772a02b03d1fc166f2' /tmp/aer1-result.txt
