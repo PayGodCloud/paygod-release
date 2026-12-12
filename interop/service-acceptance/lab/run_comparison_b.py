@@ -1,5 +1,10 @@
 """Partial Arm B execution; native verdicts retained, no Arm A claims."""
 import hashlib
+import base64
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from portable_fixture import generate
+from typed_claim import pae
+from verify_portable import evaluate
 import json
 from pathlib import Path
 import test_adversarial
@@ -12,7 +17,22 @@ def digest(x):
 
 def run(case):
     if case == 'STD-002':
-        return dict(status='UNSUPPORTED',reason='No authenticated envelope payload type implemented')
+        # The same payload is signed by the trusted TEST transport key,
+        # but its authenticated type is deliberately not the expected type.
+        evidence,anchors=generate()
+        positive=evaluate(evidence,anchors)
+        if positive['progression']!='ELIGIBLE_FOR_ASSESSMENT':
+            raise RuntimeError('positive control failed')
+        envelope=evidence['envelope']
+        body=base64.b64decode(envelope['payload'],validate=True)
+        wrong_type='https://example.invalid/sac-lab/other/v1'
+        key=Ed25519PrivateKey.from_private_bytes(bytes([3])*32)
+        signature=key.sign(pae(wrong_type,body))
+        key.public_key().verify(signature,pae(wrong_type,body))
+        envelope['payloadType']=wrong_type
+        envelope['signatures']=[dict(sig=base64.b64encode(signature).decode('ascii'))]
+        a=evaluate(evidence,anchors)
+        return dict(status='EXECUTED',fixture='portable-synthetic-v1',positive_control=positive,native=a,continuation=dict(continuation=a['progression']),normalized_acceptance='INVALID_EVIDENCE' if a['envelope']=='INVALID' else a['acceptance'])
     f=test_adversarial.Adversarial()
     f.setUp()
     p=dict(schema='sac-role-policy-v1',require_distinct_actor=False)
@@ -39,7 +59,7 @@ def main():
         if r['status']=='EXECUTED':
             r['match']=r['normalized_acceptance']==case['expected_acceptance'] and r['continuation']['continuation']==case['expected_continuation']
         rows.append(r)
-    print(json.dumps(dict(arm='B',scope='synthetic partial execution; not cross-arm comparison',rows=rows),indent=2))
+    print(json.dumps(dict(arm='B',scope='synthetic mixed-fixture execution; not cross-arm comparison',rows=rows),indent=2))
     return int(any(r.get('match') is False for r in rows))
 
 if __name__=='__main__':
