@@ -51,6 +51,14 @@ jobs:
           (out/"integrity-result.json").write_text(json.dumps(result,indent=2)+"\n")
           print(json.dumps(result))
           PY
+      - name: Install native verification and schema dependencies
+        run: |
+          python -m pip install -r interop/service-acceptance/lab/requirements.txt jsonschema==4.26.0
+      - name: Evaluate pinned captures with native AMEP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python interop/connect-amep/native_check.py upstream-amep | tee connect-observed/native-check.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
