@@ -49,6 +49,11 @@ jobs:
         run: |
           set -euo pipefail
           python interop/service-acceptance/lab/amep_join.py upstream-amep | tee amep-observed/synthetic-join.json
+      - name: Test recipient-pinned scope against re-signed substitutions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python interop/service-acceptance/lab/amep_recipient_scope.py upstream-amep | tee amep-observed/recipient-scope.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
