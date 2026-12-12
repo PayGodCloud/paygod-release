@@ -1,0 +1,24 @@
+name: SAC research smoke
+on:
+  pull_request:
+    paths:
+      - 'interop/service-acceptance/**'
+      - '.github/workflows/sac-research.yml'
+  push:
+    branches: [research/service-acceptance-claim]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: interop/service-acceptance/lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -v
