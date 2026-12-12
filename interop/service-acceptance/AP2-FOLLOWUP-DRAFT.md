@@ -23,6 +23,18 @@ Status: internal review candidate on research branch; not posted to AP2. No agre
 
 Native AMEP source 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd, Python 3.11.18: 785/785 single-packet vectors and 7/7 cross-packet sequences (20 steps), plus 3 negative boundary, 5 synthetic join and 4 recipient-scope cases. Observed in https://github.com/PayGodCloud/paygod-release/actions/runs/49013689250 and prior runs https://github.com/PayGodCloud/paygod-release/actions/runs/49013477668 and https://github.com/PayGodCloud/paygod-release/actions/runs/49013186418. Artifact https://github.com/PayGodCloud/paygod-release/actions/runs/49013689250/artifacts/16632669795. These are native upstream fixtures, NOT a rerun of the AP2 joint fixture family or independent third-party replication. The committed sequence file SHA-256 was 8e6f4616d763bb80e9ab448c78bda950432d6669f24a642f27a7e96493e90bb4.
 
+## New observed native AP2 reproduction
+
+At PayGodCloud revision 477d13190971ea7ed34f1d8cc3122a29970b3178, AMEP's original Node command `node interop/ap2/verdicts.mjs --check` succeeded at upstream revision 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd. Both native column files were byte-identical to regeneration (22 + 11 payment rows). The three fixture and two verdict SHA-256 values match the prefixes in the joint working draft (blob d88eb59c986da8ee4a247912dbb7324e166c0160).
+
+- https://github.com/PayGodCloud/paygod-release/actions/runs/49019929230
+- https://github.com/PayGodCloud/paygod-release/actions/runs/49019929230/artifacts/16635233984
+- verdicts.json: 93aa9005beb32af0f1ba51666b45627b24b9c004da438c488af9d818fbf99b10
+- verdicts-checkout.json: 1beca05c63c0f025994dccb5ca1cc391e7893719a891d4f84b826c679e8fce69
+- selected sdk-within / payment 1 / IEFD2AWz78SAp5E4ZMpoubz5hSVJLHuCrOCQwRsvOWE: preserved / -.
+
+This is a PayGodCloud-run reproduction of the native AMEP AP2 column, not a new independent verifier implementation, not a rerun of every column, and not a joined acceptance experiment. APAF-1's published selected row was inspected at 7b7388eff1c1a0856c264fbdab9d002f236b2f08 and reports approved on the same transaction and fixture pin. CCS replay and APAF-1 reported-row audit workflow added at 271a48be1a15727a470528afd2e4efb63e5c8a11; results pending at drafting. Do not claim success until logs are read.
+
 ## Proposed public comment
 
 @zambodotdev — thank you. We followed the downstream-only approach and kept acceptance separate from the upstream verdicts.
@@ -31,14 +43,17 @@ In a pinned synthetic SAC lab, the same signed acceptance fails against a differ
 
 We also ran AMEP's unmodified reference verifier at 9547a58: 785/785 committed single-packet vectors, and 7/7 stateful sequences (20 steps). In three separate synthetic boundary cases, acceptance alone was insufficient even where AMEP preserved a correctly blocked action with no effect receipt. The native outcome remains unchanged.
 
+Separately, we ran AMEP's native AP2 column generator at the pinned revision with --check: both committed files reproduced byte-identically (22 + 11 payment rows), and the fixture and column hash prefixes match the joint working draft. This is a reproduction of your AMEP column, not a new verifier or acceptance column.
+
 Reproduction and scope:
+- Native AP2 AMEP reproduction: https://github.com/PayGodCloud/paygod-release/actions/runs/49019929230
 - SAC comparison: https://github.com/PayGodCloud/paygod-release/actions/runs/49012372432
 - AMEP and downstream boundary experiments: https://github.com/PayGodCloud/paygod-release/actions/runs/49013689250
 - Source: https://github.com/PayGodCloud/paygod-release/tree/ae18fa255071c94ecea4528ef7847e261486245f/interop/service-acceptance
 
 One focused review question: for an optional downstream claim, would you consider the specific effect receipt digest plus delivered output digest, agreement revision/digest and transaction context sufficient as the binding surface, assuming the recipient separately establishes the acceptor's authority and expected context? What additional negative case would you require?
 
-These are synthetic lab results; the AP2 joined fixture results previously reported remain upstream-reported. No payment authority, settlement, production trust, independent replication, or agreed extra column is claimed. We are not requesting changes to the joint note or its publication schedule.
+These are synthetic lab results. AMEP's AP2 column has now been reproduced; the other AP2 column results remain upstream-reported in this reply. No same-fixture signed acceptance is established. No payment authority, settlement, production trust, independent replication, or agreed extra column is claimed. We are not requesting changes to the joint note or its publication schedule.
 
 ## Before posting
 
