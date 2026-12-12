@@ -22,3 +22,13 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -v
+      - name: Run partial Arm B comparison
+        run: |
+          set -o pipefail
+          python run_comparison_b.py | tee comparison-b.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comparison-b
+          path: interop/service-acceptance/lab/comparison-b.json
+          if-no-files-found: warn
