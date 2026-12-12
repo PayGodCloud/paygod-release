@@ -1,0 +1,27 @@
+name: Research discovery
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s research -p 'test_*.py' -v
+      - run: |
+          python3 research/generate.py /tmp/research-discovery
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from xml.etree import ElementTree
+          root = Path('/tmp/research-discovery')
+          entries = json.loads((root/'research/index.json').read_text())['entries']
+          assert all(e['status'] == 'reviewed' for e in entries)
+          ElementTree.parse(root/'research/feed.xml')
+          ElementTree.parse(root/'sitemap.xml')
+          assert 'Sitemap: https://paygod.net/sitemap.xml' in (root/'robots.txt').read_text()
+          print('RESEARCH DISCOVERY PASS')
+          PY
