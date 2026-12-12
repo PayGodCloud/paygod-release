@@ -43,3 +43,5 @@ jobs:
           name: portable-synthetic-fixture
           path: interop/service-acceptance/lab/portable-test/
           if-no-files-found: error
+      - name: Verify exported files with offline CLI
+        run: python verify_portable.py portable-test/evidence.json portable-test/anchors.json
