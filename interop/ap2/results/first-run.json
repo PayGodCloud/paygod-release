@@ -1,0 +1,34 @@
+{
+  "schema": "paygod-research-observation-v1",
+  "commit": "b125c16b32c21be5988ee90f7c1f207ed37adeab",
+  "run": "https://github.com/PayGodCloud/paygod-release/actions/runs/48952039216",
+  "upstream": {
+    "repository": "stafordtituss/amep",
+    "commit": "19f5c6203433f83e4b96e5d8ec428f7caffdc098",
+    "path": "packages/conformance/test/fixtures/ap2/sdk-bundles-v2.json",
+    "git_blob": "07e88ea40d7e26dda28518fe2594e9a6021e04cb",
+    "sha256": "70626262730fd4e057fb49aa5a404268f8e8192d6b1d3b0f460d3eb5c4a63a05",
+    "bundle": "sdk-within",
+    "verdict": "NOT_EVALUATED"
+  },
+  "observations": [
+    {
+      "case": "missing",
+      "acceptance": "MISSING_ACCEPTANCE",
+      "authority": "NONE",
+      "settlement": "NOT_EVALUATED"
+    },
+    {
+      "case": "matching_synthetic",
+      "acceptance": "AUTHENTICITY_UNVERIFIED",
+      "authority": "NONE",
+      "settlement": "NOT_EVALUATED"
+    }
+  ],
+  "limitations": [
+    "Project-operated CI, not independent replication",
+    "No AP2 signature or mandate verification",
+    "Synthetic sidecar, not customer acceptance",
+    "Source binding recorded but not independently enforced by policy"
+  ]
+}
