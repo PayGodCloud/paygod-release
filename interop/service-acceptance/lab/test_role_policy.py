@@ -1,12 +1,12 @@
 import hashlib
 import unittest
-from test_adversarial import Adversarial
+import test_adversarial
 from role_policy import assess_roles
 from sac import encode
 
 class RolePolicy(unittest.TestCase):
     def setUp(self):
-        self.fixture=Adversarial()
+        self.fixture=test_adversarial.Adversarial()
         self.fixture.setUp()
     def check(self, executor='seller', distinct=True, pin=None, claims=None):
         f=self.fixture
