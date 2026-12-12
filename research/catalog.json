@@ -5,21 +5,28 @@
       "id": "execution-is-not-acceptance",
       "title": "Execution Is Not Acceptance",
       "type": "technical_note",
-      "status": "draft",
+      "status": "public_working_draft",
       "date": "2026-12-12",
       "url": "https://paygod.net/research/execution-is-not-acceptance.html",
       "summary": "A successful execution record is not sufficient evidence of acceptance under a defined agreement.",
       "sources": [
         "https://github.com/google-agentic-commerce/AP2/issues/402#issuecomment-7653309272",
         "https://github.com/PayGodCloud/paygod-release/actions/runs/48978746475",
-        "https://github.com/PayGodCloud/paygod-release/actions/runs/48978746448"
+        "https://github.com/PayGodCloud/paygod-release/actions/runs/48978746448",
+        "https://github.com/stafordtituss/amep/blob/main/interop/ap2/joint-note/DRAFT.md",
+        "https://github.com/PayGodCloud/paygod-release/tree/c5fd98e32bd04761d9400488e4230f79907e2086/interop/evidence-assessment"
       ],
       "limitations": [
         "Synthetic research only",
         "No independent replication",
         "No payment authority or settlement execution",
-        "Upstream AMEP, APAF-1 and CCS verdicts not rerun"
-      ]
+        "Upstream AMEP, APAF-1 and CCS verdicts not rerun",
+        "Public working draft; not peer reviewed"
+      ],
+      "publication_ref": "Owner authorized public working draft publication in project conversation, 2026-12-12; not peer review",
+      "source_sha256": "2fda96b156989b5de3d0153497c4d9ea852205246530ee466f51fdf9c8a43db5",
+      "research_id": "PG-R-001",
+      "version": "0.1"
     }
   ]
 }
