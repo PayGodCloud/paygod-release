@@ -1,0 +1,44 @@
+name: AER-1 adapter research
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare pinned reference fixture and verifier
+        run: |
+          curl -fsSL --max-time 60 https://raw.githubusercontent.com/zambodotdev/aer1-kit/fcb61a2c54f546b6a643ab1d8d9556c13997a268/base/test-vectors/valid/receipt-03-live.json -o /tmp/receipt.json
+          echo 'c28e45d6d5ee4e532a1f2191e72fe2bccb70fe9d3ee746f54958f2e3e363dd6f  /tmp/receipt.json' | sha256sum -c -
+          python3 -m venv /tmp/aer-env
+          /tmp/aer-env/bin/pip install --only-binary=:all: aer1-verify==0.2.22
+      - name: Evaluate reference receipt offline
+        run: |
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs env -i PATH=/usr/bin:/bin HOME=/tmp python3 interop/aer1/adapter.py /tmp/receipt.json /tmp/aer-env/bin/aer1-verify > /tmp/assessment.json
+          cat /tmp/assessment.json
+          python3 - <<'PY'
+          import json
+          r = json.load(open('/tmp/assessment.json'))
+          expected = dict(native_status='PASS', native_exit=0, issuer_authenticity='NOT_EVALUATED', agreement_binding='NOT_EVALUATED', acceptance='MISSING_ACCEPTANCE', authority='NONE', settlement='NOT_EVALUATED', release='WITHHELD_NOT_RUN')
+          for k,v in expected.items():
+              assert r[k] == v, (k,r[k],v)
+          print('ADAPTER POSITIVE FIXTURE: PASS')
+          PY
+      - name: Reject out-of-scope bytes
+        run: |
+          cp /tmp/receipt.json /tmp/changed.json
+          printf ' ' >> /tmp/changed.json
+          PYTHONPATH=interop/aer1 python3 - <<'PY'
+          from adapter import assess
+          try:
+              assess('/tmp/changed.json', '/nonexistent-verifier')
+          except ValueError as e:
+              assert str(e) == 'Outside pinned fixture scope'
+              print('ADAPTER SCOPE REJECTION: PASS')
+          else:
+              raise AssertionError('Changed fixture accepted')
+          PY
