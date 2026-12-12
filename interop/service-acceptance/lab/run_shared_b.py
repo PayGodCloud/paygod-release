@@ -1,5 +1,6 @@
 """Arm B only, using exported shared synthetic files. No external execution."""
 import json
+import hashlib
 import sys
 from pathlib import Path
 from verify_portable import load, evaluate
@@ -41,6 +42,7 @@ def main(argv):
         raise SystemExit('usage: python run_shared_b.py shared-test')
     p=Path(argv[0])
     result=run(load(p/'evidence.json'),load(p/'anchors.json'),load(p/'oracle.json'))
+    result['input_sha256']={name:hashlib.sha256((p/name).read_bytes()).hexdigest() for name in ('evidence.json','anchors.json','oracle.json')}
     print(json.dumps(result,indent=2))
     return int(not all(r['match'] for r in result['rows']))
 
