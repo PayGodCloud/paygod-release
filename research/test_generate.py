@@ -25,3 +25,18 @@ class DiscoveryTests(unittest.TestCase):
             e={"id":"note","status":"draft"}
             with self.assertRaises(ValueError):
                 generate({"schema_version":"0.1","entries":[e,e]},Path(d))
+
+    def test_reviewed_entry(self):
+        with tempfile.TemporaryDirectory() as d:
+            out=Path(d)
+            entry={"id":"note","status":"reviewed","review_ref":"test-only","sources":["https://example.org/source"],"limitations":["Synthetic"],"date":"2026-12-12","url":"https://paygod.net/research/note.html","title":"A & B","summary":"Evidence < claim"}
+            catalog={"schema_version":"0.1","entries":[entry]}
+            with self.assertRaises(ValueError):
+                generate(catalog,out)
+            (out/"research").mkdir()
+            (out/"research/note.html").write_text("<html>Test fixture</html>")
+            generate(catalog,out)
+            self.assertEqual(json.loads((out/"research/index.json").read_text())["entries"],[entry])
+            from xml.etree import ElementTree
+            self.assertEqual(ElementTree.parse(out/"research/feed.xml").findtext("channel/item/title"),"A & B")
+            self.assertIn(entry["url"],(out/"sitemap.xml").read_text())
