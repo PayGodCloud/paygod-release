@@ -57,3 +57,13 @@ jobs:
           name: shared-synthetic-comparison-inputs
           path: interop/service-acceptance/lab/shared-test/
           if-no-files-found: error
+      - name: Evaluate shared corpus with Arm B
+        run: |
+          set -o pipefail
+          python run_shared_b.py shared-test | tee shared-b-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-b-results
+          path: interop/service-acceptance/lab/shared-b-results.json
+          if-no-files-found: warn
