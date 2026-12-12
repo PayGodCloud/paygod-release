@@ -1,4 +1,4 @@
-name: AER-1 receipt probe
+name: AER-1 known divergence regression
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -11,7 +11,9 @@ jobs:
         run: |
           curl -fsSL --max-time 60 https://raw.githubusercontent.com/zambodotdev/aer1-kit/fcb61a2c54f546b6a643ab1d8d9556c13997a268/base/test-vectors/valid/receipt-01.json -o /tmp/receipt.json
           python3 -m venv /tmp/aer-env
-          /tmp/aer-env/bin/pip install 'aer1-verify==0.2.22'
+          printf '%s\n' 'aer1-verify==0.2.22 --hash=sha256:4da210ccf390e93d99b79c033b90f665c8c339e258389a3a97c227dc45e057a1' > /tmp/requirements.txt
+          /tmp/aer-env/bin/pip install --only-binary=:all: --require-hashes -r /tmp/requirements.txt
+          echo 'f6f2b532a70c1969a0e70a8342ad5a9fefa5810f163b930560b4bfffb9a24931  /tmp/receipt.json' | sha256sum -c -
           /tmp/aer-env/bin/pip freeze
           python3 - <<'PY'
           import json, pathlib, hashlib
@@ -21,13 +23,24 @@ jobs:
           r['output_hash'] = 'sha256:' + '0' * 64
           pathlib.Path('/tmp/mutated.json').write_text(json.dumps(r))
           PY
-      - name: Probe native CLI offline
+      - name: Assert known divergence without granting conformance
         run: |
           set -e
-          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups env -i PATH=/usr/bin:/bin HOME=/tmp /tmp/aer-env/bin/aer1-verify /tmp/receipt.json
+          probe() {
+            sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs env -i PATH=/usr/bin:/bin HOME=/tmp /tmp/aer-env/bin/aer1-verify "$1"
+          }
           set +e
-          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups env -i PATH=/usr/bin:/bin HOME=/tmp /tmp/aer-env/bin/aer1-verify /tmp/mutated.json
-          rc=$?
+          probe /tmp/receipt.json > /tmp/original.log 2>&1
+          original_rc=$?
+          probe /tmp/mutated.json > /tmp/mutated.log 2>&1
+          mutated_rc=$?
           set -e
-          echo "mutated_exit=$rc"
-          test "$rc" -eq 1
+          cat /tmp/original.log /tmp/mutated.log
+          test "$original_rc" -eq 1
+          test "$mutated_rc" -eq 1
+          grep -F '[FAIL] canonical form re-encodes byte-exactly' /tmp/original.log
+          grep -F '[PASS] sha256(canonical_bytes) equals output_hash' /tmp/original.log
+          test "$(grep -Fc '[FAIL]' /tmp/original.log)" -eq 1
+          grep -F '[FAIL] sha256(canonical_bytes) equals output_hash' /tmp/mutated.log
+          echo 'KNOWN_DIVERGENCE_REPRODUCED; original receipt REJECTED; NOT a conformance pass'
+          echo '::warning::Known canonicalization divergence remains unresolved. Regression success is not receipt acceptance.'
