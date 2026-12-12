@@ -17,7 +17,11 @@ jobs:
           curl -fsSL --max-time 60 https://raw.githubusercontent.com/zambodotdev/aer1-kit/fcb61a2c54f546b6a643ab1d8d9556c13997a268/base/test-vectors/valid/receipt-03-live.json -o /tmp/receipt.json
           echo 'c28e45d6d5ee4e532a1f2191e72fe2bccb70fe9d3ee746f54958f2e3e363dd6f  /tmp/receipt.json' | sha256sum -c -
           python3 -m venv /tmp/aer-env
-          /tmp/aer-env/bin/pip install --only-binary=:all: aer1-verify==0.2.22
+          mkdir -p /tmp/aer-wheels
+          /tmp/aer-env/bin/pip download --only-binary=:all: --dest /tmp/aer-wheels aer1-verify==0.2.22
+          sha256sum /tmp/aer-wheels/*.whl | tee /tmp/aer-wheel-digests.txt
+          /tmp/aer-env/bin/pip install --no-index --find-links=/tmp/aer-wheels aer1-verify==0.2.22
+          /tmp/aer-env/bin/pip freeze
       - name: Evaluate reference receipt offline
         run: |
           sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs env -i PATH=/usr/bin:/bin HOME=/tmp python3 interop/aer1/adapter.py /tmp/receipt.json /tmp/aer-env/bin/aer1-verify > /tmp/assessment.json
