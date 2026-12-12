@@ -1,0 +1,33 @@
+name: AER-1 receipt probe
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch reference receipt and verifier distribution
+        run: |
+          curl -fsSL --max-time 60 https://raw.githubusercontent.com/zambodotdev/aer1-kit/fcb61a2c54f546b6a643ab1d8d9556c13997a268/base/test-vectors/valid/receipt-01.json -o /tmp/receipt.json
+          python3 -m venv /tmp/aer-env
+          /tmp/aer-env/bin/pip install 'aer1-verify==0.2.22'
+          /tmp/aer-env/bin/pip freeze
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          p = pathlib.Path('/tmp/receipt.json')
+          print('reference_sha256', hashlib.sha256(p.read_bytes()).hexdigest())
+          r = json.loads(p.read_bytes())
+          r['output_hash'] = 'sha256:' + '0' * 64
+          pathlib.Path('/tmp/mutated.json').write_text(json.dumps(r))
+          PY
+      - name: Probe native CLI offline
+        run: |
+          set -e
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups env -i PATH=/usr/bin:/bin HOME=/tmp /tmp/aer-env/bin/aer1-verify /tmp/receipt.json
+          set +e
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups env -i PATH=/usr/bin:/bin HOME=/tmp /tmp/aer-env/bin/aer1-verify /tmp/mutated.json
+          rc=$?
+          set -e
+          echo "mutated_exit=$rc"
+          test "$rc" -eq 1
