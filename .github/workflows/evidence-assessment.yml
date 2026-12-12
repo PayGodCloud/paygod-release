@@ -17,4 +17,4 @@ jobs:
           /tmp/eac-env/bin/pip freeze
       - name: Validate contract and negative cases offline
         run: |
-          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs env -i PATH=/usr/bin:/bin HOME=/tmp /tmp/eac-env/bin/python -m unittest discover -s interop/evidence-assessment -p 'test_schema.py' -v
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs env -i PATH=/usr/bin:/bin HOME=/tmp /tmp/eac-env/bin/python -m unittest discover -s interop/evidence-assessment -p 'test_*.py' -v
