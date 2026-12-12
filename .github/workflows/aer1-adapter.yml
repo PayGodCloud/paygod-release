@@ -20,7 +20,8 @@ jobs:
           mkdir -p /tmp/aer-wheels
           /tmp/aer-env/bin/pip download --only-binary=:all: --dest /tmp/aer-wheels aer1-verify==0.2.22
           sha256sum /tmp/aer-wheels/*.whl | tee /tmp/aer-wheel-digests.txt
-          /tmp/aer-env/bin/pip install --no-index --find-links=/tmp/aer-wheels aer1-verify==0.2.22
+          printf '%s\n' 'aer1-verify==0.2.22 --hash=sha256:4da210ccf390e93d99b79c033b90f665c8c339e258389a3a97c227dc45e057a1' > /tmp/aer-requirements.txt
+          /tmp/aer-env/bin/pip install --no-index --find-links=/tmp/aer-wheels --require-hashes -r /tmp/aer-requirements.txt
           /tmp/aer-env/bin/pip freeze
       - name: Evaluate reference receipt offline
         run: |
