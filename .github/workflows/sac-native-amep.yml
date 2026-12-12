@@ -54,6 +54,11 @@ jobs:
         run: |
           set -euo pipefail
           python interop/service-acceptance/lab/amep_recipient_scope.py upstream-amep | tee amep-observed/recipient-scope.json
+      - name: Execute upstream committed cross-packet state sequences
+        shell: bash
+        run: |
+          set -euo pipefail
+          python interop/service-acceptance/lab/amep_state_baseline.py upstream-amep | tee amep-observed/native-state-sequences.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
