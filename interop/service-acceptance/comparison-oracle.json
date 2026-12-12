@@ -1,0 +1,97 @@
+{
+  "schema": "research-comparison-v1",
+  "status": "proposed-oracle-not-executed",
+  "baseline_commit": "cbe4c041429c12d36ffa83945eb6bb0ee3051f2a",
+  "arms": [
+    "existing-standard-composition",
+    "paygod-research-composition"
+  ],
+  "rules": [
+    "Keep native verdicts separately; normalized labels are comparison expectations only.",
+    "Use identical artifact bytes, trust inputs, policy revisions and reference time.",
+    "Record unsupported and not-run separately from rejection.",
+    "No payment or settlement authority in either arm."
+  ],
+  "cases": [
+    {
+      "id": "STD-001",
+      "scenario": "valid",
+      "expected_acceptance": "ACCEPTED",
+      "expected_continuation": "CURRENT_EVALUATION_REQUIRED",
+      "observed": {
+        "A": "NOT_RUN",
+        "B": "NOT_RUN"
+      }
+    },
+    {
+      "id": "STD-002",
+      "scenario": "wrong authenticated payload type",
+      "expected_acceptance": "INVALID_EVIDENCE",
+      "expected_continuation": "WITHHOLD",
+      "observed": {
+        "A": "NOT_RUN",
+        "B": "NOT_RUN"
+      }
+    },
+    {
+      "id": "STD-003",
+      "scenario": "untrusted signer",
+      "expected_acceptance": "INVALID_EVIDENCE",
+      "expected_continuation": "WITHHOLD",
+      "observed": {
+        "A": "NOT_RUN",
+        "B": "NOT_RUN"
+      }
+    },
+    {
+      "id": "STD-004",
+      "scenario": "substituted delivered artifact",
+      "expected_acceptance": "CONTEXT_MISMATCH",
+      "expected_continuation": "WITHHOLD",
+      "observed": {
+        "A": "NOT_RUN",
+        "B": "NOT_RUN"
+      }
+    },
+    {
+      "id": "STD-005",
+      "scenario": "changed policy after valid historical acceptance",
+      "expected_acceptance": "ACCEPTED",
+      "expected_continuation": "REASSESS",
+      "observed": {
+        "A": "NOT_RUN",
+        "B": "NOT_RUN"
+      }
+    },
+    {
+      "id": "STD-006",
+      "scenario": "missing acceptance",
+      "expected_acceptance": "UNKNOWN",
+      "expected_continuation": "WITHHOLD",
+      "observed": {
+        "A": "NOT_RUN",
+        "B": "NOT_RUN"
+      }
+    },
+    {
+      "id": "STD-007",
+      "scenario": "revoked grant at current evaluation",
+      "expected_acceptance": "AUTHORITY_INACTIVE",
+      "expected_continuation": "WITHHOLD",
+      "observed": {
+        "A": "NOT_RUN",
+        "B": "NOT_RUN"
+      }
+    },
+    {
+      "id": "STD-008",
+      "scenario": "historical replay with unchanged policy",
+      "expected_acceptance": "ACCEPTED",
+      "expected_continuation": "CURRENT_EVALUATION_REQUIRED",
+      "observed": {
+        "A": "NOT_RUN",
+        "B": "NOT_RUN"
+      }
+    }
+  ]
+}
