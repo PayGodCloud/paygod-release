@@ -25,3 +25,16 @@ jobs:
           assert 'Sitemap: https://paygod.net/sitemap.xml' in (root/'robots.txt').read_text()
           print('RESEARCH DISCOVERY PASS')
           PY
+      - run: |
+          python3 site/build.py
+          python3 - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          root=Path('site/dist')
+          entries=json.loads((root/'research/index.json').read_text())['entries']
+          for e in entries:
+              assert (root/'research'/(e['id']+'.html')).is_file()
+              assert hashlib.sha256(Path('research',e['id']+'.md').read_bytes()).hexdigest()==e['source_sha256']
+          print('PUBLIC ARTICLE SOURCE DIGESTS:', [(e['id'],e['source_sha256']) for e in entries])
+          print('PG-R-001 SOURCE SHA256:', hashlib.sha256(Path('research/execution-is-not-acceptance.md').read_bytes()).hexdigest())
+          PY
