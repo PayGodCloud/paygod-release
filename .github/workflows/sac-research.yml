@@ -45,3 +45,15 @@ jobs:
           if-no-files-found: error
       - name: Verify exported files with offline CLI
         run: python verify_portable.py portable-test/evidence.json portable-test/anchors.json
+      - name: Export shared comparison inputs
+        run: |
+          mkdir -p shared-test
+          python shared_vectors.py evidence > shared-test/evidence.json
+          python shared_vectors.py anchors > shared-test/anchors.json
+          cp ../comparison-oracle.json shared-test/oracle.json
+          (cd shared-test && sha256sum evidence.json anchors.json oracle.json > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared-synthetic-comparison-inputs
+          path: interop/service-acceptance/lab/shared-test/
+          if-no-files-found: error
