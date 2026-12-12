@@ -3,9 +3,9 @@ package obligation_research
 import rego.v1
 
 reason := "CAPTURE_NOT_MATCHED" if {
-    input.capture_integrity != "MATCHED"
+    not input.capture_integrity == "MATCHED"
 } else := "NATIVE_NOT_EVALUATED" if {
-    input.native_execution != "EVALUATED"
+    not input.native_execution == "EVALUATED"
 } else := "NATIVE_VIOLATED" if {
     input.native_amep.outcome == "violated"
 } else := "NATIVE_UNRESOLVED" if {
