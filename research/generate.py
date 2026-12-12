@@ -1,6 +1,7 @@
 """Generate public research discovery files from reviewed catalog entries."""
 import json
 import re
+import hashlib
 from pathlib import Path
 from datetime import date
 from xml.etree.ElementTree import Element, SubElement, tostring
@@ -9,7 +10,21 @@ from html import escape
 BASE = "https://paygod.net"
 ROOT = Path(__file__).resolve().parent
 
-def generate(catalog, out):
+def render_article(entry, target, source_root):
+    source = source_root / (entry["id"] + ".md")
+    raw = source.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != entry.get("source_sha256"):
+        raise ValueError("Article source digest mismatch")
+    body = raw.decode("utf-8")
+    title = escape(entry["title"])
+    metadata = {"@context":"https://schema.org","@type":"TechArticle","headline":entry["title"],"datePublished":entry["date"],"url":entry["url"],"publisher":{"@type":"Organization","name":"PayGodCloud"},"citation":entry["sources"]}
+    structured = json.dumps(metadata, ensure_ascii=True).replace("<", "\\u003c")
+    links = "".join('<li><a href="'+escape(u,quote=True)+'">'+escape(u)+'</a></li>' for u in entry["sources"])
+    limits = "".join("<li>"+escape(x)+"</li>" for x in entry["limitations"])
+    html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><link rel="canonical" href="'+escape(entry["url"],quote=True)+'"><script type="application/ld+json">'+structured+'</script></head><body><main><h1>'+title+'</h1><p>PayGodCloud technical note — '+escape(entry["date"])+'</p><pre style="white-space:pre-wrap">'+escape(body)+'</pre><h2>Sources</h2><ul>'+links+'</ul><h2>Limitations</h2><ul>'+limits+'</ul><p>Source SHA-256: '+entry["source_sha256"]+'</p><a href="/research.html">Research index</a></main></body></html>'
+    (target / (entry["id"]+".html")).write_text(html,encoding="utf-8")
+
+def generate(catalog, out, source_root=ROOT):
     if catalog["schema_version"] != "0.1":
         raise ValueError("Unsupported catalog")
     entries = []
@@ -28,11 +43,19 @@ def generate(catalog, out):
         date.fromisoformat(entry["date"])
         if entry["url"] != BASE + "/research/" + ident + ".html":
             raise ValueError("Unexpected canonical URL")
-        if not (out / "research" / (ident + ".html")).is_file():
-            raise ValueError("Missing reviewed article page")
+        if not isinstance(entry["sources"], list) or not all(isinstance(u,str) and u.startswith("https://") for u in entry["sources"]):
+            raise ValueError("Invalid source URLs")
+        if not isinstance(entry["limitations"],list) or not all(isinstance(x,str) and x.strip() for x in entry["limitations"]):
+            raise ValueError("Invalid limitations")
+        if not (source_root / (ident + ".md")).is_file():
+            raise ValueError("Missing reviewed article source")
+        if hashlib.sha256((source_root / (ident + ".md")).read_bytes()).hexdigest() != entry.get("source_sha256"):
+            raise ValueError("Article source digest mismatch")
         entries.append(entry)
     target = out / "research"
     target.mkdir(parents=True, exist_ok=True)
+    for entry in entries:
+        render_article(entry, target, source_root)
     (target / "index.json").write_text(json.dumps({"schema_version":"0.1","entries":entries}, indent=2)+"\n", encoding="utf-8")
     rss = Element("rss", version="2.0")
     channel = SubElement(rss, "channel")
