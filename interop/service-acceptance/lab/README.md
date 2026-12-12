@@ -1,0 +1,2 @@
+# SAC research lab
+Synthetic prototype only. Python 3.11+; install requirements.txt in an isolated environment, then run `python -m unittest discover -v` from this directory. The integration smoke test checks acceptance, missing claim, revision mismatch and output tampering. This is not the full local 37-test suite. Dependency version is pinned but transitive dependencies and hashes are not locked. Recipient trust root, snapshot pin and time are assumed trusted; no payment or settlement authority. Not a production verifier.
