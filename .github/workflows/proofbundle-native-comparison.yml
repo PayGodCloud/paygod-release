@@ -1,0 +1,70 @@
+name: Proofbundle native comparison
+on:
+  push:
+    branches: [research/proofbundle-native]
+    paths: [".github/workflows/proofbundle-native-comparison.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PIN: d7d3db494a0846eaeecd0cd2102a01d7e5761926
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Prepare isolated pinned upstream source
+        id: setup
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git init upstream
+          git -C upstream remote add origin https://github.com/b7n0de/proofbundle.git
+          git -C upstream fetch --depth=1 origin "$PIN"
+          git -C upstream checkout --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = "$PIN"
+          test -z "$(git -C upstream status --porcelain --untracked-files=no)"
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: --no-deps cryptography==46.0.4 rfc8785==0.1.4 cffi==2.0.0 pycparser==2.23
+          .venv/bin/python -m pip check
+          .venv/bin/python --version
+          .venv/bin/python -m pip freeze
+      - name: Run upstream native outcome tests unchanged
+        if: steps.setup.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$PWD/upstream/src:$PWD/upstream/tests" .venv/bin/python -m unittest discover -s upstream/tests -p test_outcome_verify.py
+      - name: Compare six recipient context vectors
+        if: always() && steps.setup.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$PWD/upstream/src" .venv/bin/python - <<'PY'
+          import copy, json, os, pathlib, subprocess
+          import proofbundle.outcome as o
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          root=pathlib.Path("upstream").resolve()
+          assert pathlib.Path(o.__file__).resolve().is_relative_to(root/"src")
+          assert subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip()==os.environ["PIN"]
+          key=Ed25519PrivateKey.from_private_bytes(bytes([9])*32)
+          pub=key.public_key().public_bytes_raw()
+          p={"schemaVersion":"0.1.0","outcomeId":"synthetic-delivery-A","decisionRef":{"sha256":"a"*64},"executor":{"id":"executor:test","keyId":"test-only"},"requestedActionDigest":{"sha256":"b"*64},"status":"executed","performedAt":"2026-12-12T10:00:00Z","effectDigest":{"sha256":"c"*64},"validity":{"audience":["recipient-A"],"nonce":"challenge-A"}}
+          base={"strict":True,"expected_decision_ref":"a"*64,"decision_maker_id":"decider:test"}
+          plan=[
+            ("P01-original",{"expected_audience":"recipient-A","expected_nonce":"challenge-A"},{"crypto_ok":True,"audience_ok":True,"nonce_ok":True,"ok":True}),
+            ("P02-retry",{"expected_audience":"recipient-A","expected_nonce":"challenge-B"},{"crypto_ok":True,"audience_ok":True,"nonce_ok":False,"ok":False}),
+            ("P03-audience",{"expected_audience":"recipient-B","expected_nonce":"challenge-A"},{"crypto_ok":True,"audience_ok":False,"nonce_ok":True,"ok":False}),
+            ("P04-unpinned",{},{"crypto_ok":True,"audience_ok":None,"nonce_ok":None}),
+            ("P05-decision",{"expected_decision_ref":"d"*64},{"crypto_ok":True,"decision_bound":False,"ok":False}),
+            ("P06-repeat",{"expected_audience":"recipient-A","expected_nonce":"challenge-A"},{"crypto_ok":True,"audience_ok":True,"nonce_ok":True,"ok":True})]
+          env=o.emit_outcome_receipt(p,key)
+          rows=[]
+          for cid,over,want in plan:
+            result=o.verify_outcome_receipt(copy.deepcopy(env),pub,**(base|over))
+            rows.append({"id":cid,"expected":want,"observed":{k:result.get(k) for k in want},"matched":all(k in result and result[k] is v for k,v in want.items()),"native":result})
+          report={"revision":os.environ["PIN"],"executed":len(rows),"matched":sum(r["matched"] for r in rows),"rows":rows,"scope":"synthetic; no production trust, acceptance or settlement; no CBEC code used"}
+          print(json.dumps(report,sort_keys=True,indent=2,default=str))
+          raise SystemExit(0 if all(r["matched"] for r in rows) else 1)
+          PY
