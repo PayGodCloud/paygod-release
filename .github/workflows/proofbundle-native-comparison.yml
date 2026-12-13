@@ -68,3 +68,86 @@ jobs:
           print(json.dumps(report,sort_keys=True,indent=2,default=str))
           raise SystemExit(0 if all(r["matched"] for r in rows) else 1)
           PY
+      - name: Independent synthetic obligation composition
+        if: always() && steps.setup.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$PWD/upstream/src" .venv/bin/python - <<'PY'
+          import base64, copy, hashlib, json
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          from proofbundle.outcome import emit_outcome_receipt, verify_outcome_receipt
+          def encode(x):
+              return json.dumps(x,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()
+          def sha(x):
+              return hashlib.sha256(x).hexdigest()
+          def digest(x):
+              return sha(encode(x))
+          executor=Ed25519PrivateKey.from_private_bytes(bytes([21])*32)
+          buyer=Ed25519PrivateKey.from_private_bytes(bytes([22])*32)
+          pub=executor.public_key().public_bytes_raw()
+          agreement={"revision":"r2","required":8,"suite":"synthetic-8","request":"b"*64,"recipient":"buyer-A","executor":"executor:test"}
+          expected={"attempt":"A","nonce":"n-A","recipient":"buyer-A","agreement":digest(agreement),"now":15,"authority_active":True}
+          def report(n):
+              return encode({"suite":"synthetic-8","passed":n})
+          def outcome(ctx,artifact,**over):
+              p={"schemaVersion":"0.1.0","outcomeId":"out-"+ctx["attempt"],"decisionRef":{"sha256":"a"*64},"executor":{"id":"executor:test","keyId":"test-only"},"requestedActionDigest":{"sha256":"b"*64},"status":"executed","performedAt":"2026-12-13T10:00:00Z","effectDigest":{"sha256":sha(artifact)},"validity":{"audience":[ctx["recipient"]],"nonce":ctx["nonce"]}}
+              p.update(over)
+              return emit_outcome_receipt(p,executor)
+          def acceptance(ctx,env,artifact,**over):
+              body={"agreement":ctx["agreement"],"attempt":ctx["attempt"],"recipient":ctx["recipient"],"nonce":ctx["nonce"],"outcome":digest(env),"effect":sha(artifact),"status":"ACCEPTED","issued":14,"expires":20}
+              body.update(over)
+              return [body,buyer.sign(b"OAI-CI-v1:"+encode(body))]
+          def assess(ctx,env,artifact,claim):
+              result=verify_outcome_receipt(env,pub,strict=True,expected_decision_ref="a"*64,decision_maker_id="decider:test",expected_audience=ctx["recipient"] if ctx else None,expected_nonce=ctx["nonce"] if ctx else None)
+              def end(reason):
+                  return {"native":result,"reason":reason,"progression":"ELIGIBLE_FOR_ASSESSMENT" if reason=="OK" else "WITHHELD","payment_authority":False,"settlement_execution":False}
+              if ctx is None or ctx["agreement"]!=digest(agreement): return end("CONTEXT")
+              if result.get("ok") is not True: return end("NATIVE")
+              p=json.loads(base64.b64decode(env["payload"]))["predicate"]
+              if p["requestedActionDigest"]["sha256"]!=agreement["request"]: return end("REQUEST")
+              if p["executor"]["id"]!=agreement["executor"]: return end("EXECUTOR")
+              if p["outcomeId"]!="out-"+ctx["attempt"]: return end("ATTEMPT")
+              if p["effectDigest"]["sha256"]!=sha(artifact): return end("EFFECT")
+              r=json.loads(artifact)
+              if r.get("suite")!=agreement["suite"] or type(r.get("passed")) is not int or not agreement["required"]<=r["passed"]<=8: return end("CONDITION")
+              if claim is None: return end("MISSING")
+              a,sig=claim
+              try: buyer.public_key().verify(sig,b"OAI-CI-v1:"+encode(a))
+              except Exception: return end("SIGNATURE")
+              if set(a)!={"agreement","attempt","recipient","nonce","outcome","effect","status","issued","expires"}: return end("PROFILE")
+              if any(type(a[k]) is not int for k in ("issued","expires")) or not a["issued"]<=ctx["now"]<a["expires"]: return end("TIME")
+              for k,v in {"agreement":ctx["agreement"],"attempt":ctx["attempt"],"recipient":ctx["recipient"],"nonce":ctx["nonce"],"outcome":digest(env),"effect":sha(artifact),"status":"ACCEPTED"}.items():
+                  if a[k]!=v: return end("ACCEPTANCE_CONTEXT")
+              if ctx["authority_active"] is not True: return end("AUTHORITY")
+              return end("OK")
+          r=report(8); e=outcome(expected,r); a=acceptance(expected,e,r)
+          b=expected|{"attempt":"B","nonce":"n-B"}; eb=outcome(b,r); ab=acceptance(b,eb,r)
+          low=report(7); el=outcome(expected,low)
+          high=report(1000); eh=outcome(expected,high)
+          wrong=outcome(expected,r,requestedActionDigest={"sha256":"e"*64})
+          actor=outcome(expected,r,executor={"id":"unrelated","keyId":"test-only"})
+          wrongid=outcome(expected,r,outcomeId="out-B")
+          plan=[
+            ("C01",expected,e,r,a,"OK"),
+            ("C02",expected,e,r,None,"MISSING"),
+            ("C03",expected,el,low,acceptance(expected,el,low),"CONDITION"),
+            ("C04",b,eb,r,a,"ACCEPTANCE_CONTEXT"),
+            ("C05",expected,e,r,acceptance(expected,e,r,recipient="buyer-B"),"ACCEPTANCE_CONTEXT"),
+            ("C06",expected,wrong,r,acceptance(expected,wrong,r),"REQUEST"),
+            ("C07",expected,actor,r,acceptance(expected,actor,r),"EXECUTOR"),
+            ("C08",expected,wrongid,r,acceptance(expected,wrongid,r),"ATTEMPT"),
+            ("C09",expected,eh,high,acceptance(expected,eh,high),"CONDITION"),
+            ("C10",expected,e,r,acceptance(expected,e,r,issued=True),"TIME"),
+            ("C11",expected|{"authority_active":False},e,r,a,"AUTHORITY"),
+            ("C12",None,e,r,a,"CONTEXT"),
+            ("C13",b,eb,r,ab,"OK"),
+            ("C14",expected,e,r,a,"OK")]
+          rows=[]
+          for cid,ctx,env,artifact,claim,want in plan:
+              got=assess(ctx,env,artifact,claim)
+              rows.append({"id":cid,"expected":want,"matched":got["reason"]==want,"result":got})
+          print(json.dumps({"executed":len(rows),"matched":sum(x["matched"] for x in rows),"rows":rows,"scope":"synthetic independent composition; not CBEC or OAI-001 wire compatibility; no actual action"},sort_keys=True,default=str))
+          assert all(x["matched"] for x in rows)
+          assert rows[0]["result"]==rows[-1]["result"]
+          PY
