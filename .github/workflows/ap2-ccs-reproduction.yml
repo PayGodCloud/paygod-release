@@ -1,0 +1,100 @@
+name: AP2 CCS native reproduction
+on:
+  push:
+    branches: [research/service-acceptance-claim]
+    paths:
+      - '.github/workflows/ap2-ccs-reproduction.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/ap2-ccs-reproduction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: stafordtituss/amep
+          ref: 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd
+          path: amep
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: DSHCorrectover/ccs-ap2-column
+          ref: 9307b07b46df908d4cf1b13033f37193be6bd3b7
+          path: ccs
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nmatt1/paymnts-trail-head-conformance
+          ref: 7b7388eff1c1a0856c264fbdab9d002f236b2f08
+          path: apaf
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install cryptography==46.0.4
+      - name: Validate source revisions and frozen input bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C amep rev-parse HEAD)" = 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd
+          test "$(git -C ccs rev-parse HEAD)" = 9307b07b46df908d4cf1b13033f37193be6bd3b7
+          test "$(git -C apaf rev-parse HEAD)" = 7b7388eff1c1a0856c264fbdab9d002f236b2f08
+          mkdir -p fixtures observed
+          cp amep/packages/conformance/test/fixtures/ap2/{sdk-bundles.json,sdk-bundles-v2.json,bundles.json} fixtures/
+          (
+            cd fixtures
+            printf '%s\n' '7e1dd6d97003d11f61ee2b60625bc1fff282d9a5f1eaa7426b276bbd3140b61f  sdk-bundles.json' '70626262730fd4e057fb49aa5a404268f8e8192d6b1d3b0f460d3eb5c4a63a05  sdk-bundles-v2.json' 'bd530228cb9880d33f49016ab85f426a6c0e9668f3b6e47734b4aa779a71c4fc  bundles.json' | sha256sum -c -
+          )
+          (cd ccs && sha256sum -c manifest.sha256)
+          cp ccs/ccs-column.json observed/ccs-original.json
+          cp apaf/interop/ap2/apaf1-column.json observed/apaf-reported.json
+          python -VV
+          python -m pip show cryptography
+      - name: Run unmodified CCS checker
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ccs
+          AP2_FIXTURES="$GITHUB_WORKSPACE/fixtures" python column.py | tee ../observed/ccs-native.log
+          cp ccs-column.json ../observed/ccs-reproduced.json
+          git diff --stat
+      - name: Compare native CCS output and selected reported APAF-1 row
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path("observed")
+          def sha(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          original=(p/"ccs-original.json").read_bytes()
+          reproduced=(p/"ccs-reproduced.json").read_bytes()
+          assert hashlib.sha256(original).hexdigest()=="3e23c6f028f5541a0c6d177d46bd9f07e9cd438ee97b293a752fe67640138eb7"
+          d=json.loads(reproduced)
+          a=json.loads((p/"apaf-reported.json").read_bytes())
+          pins={k:sha(pathlib.Path("fixtures")/k) for k in ("sdk-bundles.json","sdk-bundles-v2.json","bundles.json")}
+          assert a["inputs"]==dict(sdk_fixture_sha256=pins["sdk-bundles.json"],sdk_v2_fixture_sha256=pins["sdk-bundles-v2.json"],synthetic_fixture_sha256=pins["bundles.json"])
+          assert sha(p/"apaf-reported.json").startswith("7ba1c732")
+          assert all(d["inputs"][k]["sha256"]==v for k,v in pins.items())
+          assert len(d["self_checks"])==13 and all(c["achieved"] for c in d["self_checks"])
+          assert d["counts"]=={"verified":15,"violated":15,"unresolved":8}
+          tx="IEFD2AWz78SAp5E4ZMpoubz5hSVJLHuCrOCQwRsvOWE"
+          c=[r for r in d["rows"]["sdk-bundles-v2.json"] if r["bundle"]=="sdk-within" and r["transaction_id"]==tx]
+          assert len(c)==1 and c[0]["ccs"]=="verified"
+          selected=a["families"]["sdk_v2"]["sdk-within"]["payments"][0]
+          assert selected["transaction_id"]==tx and selected["payment"]==1 and selected["verdict"]=="approved"
+          summary=dict(scope="CCS native replay; APAF-1 published-row audit only, not decision-layer execution",ccs_byte_match=original==reproduced,ccs_semantic_match=json.loads(original)==d,ccs_original_sha256=sha(p/"ccs-original.json"),ccs_reproduced_sha256=sha(p/"ccs-reproduced.json"),apaf_report_sha256=sha(p/"apaf-reported.json"),fixture_sha256=pins,ccs_counts=d["counts"],ccs_self_checks=len(d["self_checks"]),selected_ccs=c[0],selected_apaf=selected,acceptance="UNKNOWN",payment_authority=False,settlement_execution=False)
+          (p/"summary.json").write_text(json.dumps(summary,indent=2)+"\n")
+          print(json.dumps(summary,indent=2))
+          assert summary["ccs_semantic_match"],"semantic divergence: inspect saved outputs"
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ap2-ccs-reproduction
+          path: observed/
+          if-no-files-found: warn

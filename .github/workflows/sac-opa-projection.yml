@@ -1,0 +1,56 @@
+name: SAC native OPA projection
+on:
+  pull_request:
+    paths:
+      - 'interop/service-acceptance/**'
+      - '.github/workflows/sac-opa-projection.yml'
+  push:
+    branches: [research/service-acceptance-claim]
+permissions:
+  contents: read
+jobs:
+  projection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: interop/service-acceptance/lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - name: Obtain historical OPA baseline and verify publisher checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://github.com/open-policy-agent/opa/releases/download/v1.0.0
+          mkdir -p "$RUNNER_TEMP/opa-baseline"
+          cd "$RUNNER_TEMP/opa-baseline"
+          curl --fail --location --retry 2 --proto '=https' "$base/opa_linux_amd64_static" -o opa_linux_amd64_static
+          curl --fail --location --retry 2 --proto '=https' "$base/opa_linux_amd64_static.sha256" -o opa_linux_amd64_static.sha256
+          sha256sum -c opa_linux_amd64_static.sha256
+          sha256sum opa_linux_amd64_static
+          chmod +x opa_linux_amd64_static
+          ./opa_linux_amd64_static version
+      - name: Generate shared synthetic inputs
+        run: |
+          mkdir -p shared-test
+          python shared_vectors.py evidence > shared-test/evidence.json
+          python shared_vectors.py anchors > shared-test/anchors.json
+          cp ../comparison-oracle.json shared-test/oracle.json
+          (cd shared-test && sha256sum evidence.json anchors.json oracle.json > SHA256SUMS)
+      - name: Execute native OPA policy subtest
+        shell: bash
+        run: |
+          set -o pipefail
+          python run_opa_projection.py "$RUNNER_TEMP/opa-baseline/opa_linux_amd64_static" shared-test | tee opa-projection-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opa-projection-research
+          path: |
+            interop/service-acceptance/lab/opa-projection-results.json
+            interop/service-acceptance/lab/shared-test/SHA256SUMS
+          if-no-files-found: warn

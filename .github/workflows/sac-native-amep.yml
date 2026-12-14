@@ -1,0 +1,67 @@
+name: SAC native AMEP baseline
+on:
+  pull_request:
+    paths:
+      - 'interop/service-acceptance/**'
+      - '.github/workflows/sac-native-amep.yml'
+  push:
+    branches: [research/service-acceptance-claim]
+permissions:
+  contents: read
+jobs:
+  upstream:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: stafordtituss/amep
+          ref: 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd
+          path: upstream-amep
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r interop/service-acceptance/lab/requirements.txt
+      - name: Execute upstream committed vectors without modifications
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p amep-observed
+          cd upstream-amep
+          test "$(git rev-parse HEAD)" = 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd
+          git rev-parse HEAD | tee ../amep-observed/source-revision.txt
+          python --version | tee ../amep-observed/runtime.txt
+          python -m pip freeze > ../amep-observed/dependencies.txt
+          git ls-tree -r HEAD vectors > ../amep-observed/vector-tree.txt
+          python -I verifier/python/amep_verifier.py --check vectors | tee ../amep-observed/native-suite.log
+          python -c 'import pathlib,re; s=pathlib.Path("../amep-observed/native-suite.log").read_text(); m=re.search(r"agrees with expected outcomes on (\d+)/(\d+) vectors",s); assert m and int(m[1])==int(m[2]) and int(m[2])>0'
+      - name: Exercise native AMEP and SAC negative boundary cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python interop/service-acceptance/lab/amep_boundary.py upstream-amep | tee amep-observed/negative-boundary.json
+      - name: Exercise positive synthetic effect binding and substitutions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python interop/service-acceptance/lab/amep_join.py upstream-amep | tee amep-observed/synthetic-join.json
+      - name: Test recipient-pinned scope against re-signed substitutions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python interop/service-acceptance/lab/amep_recipient_scope.py upstream-amep | tee amep-observed/recipient-scope.json
+      - name: Execute upstream committed cross-packet state sequences
+        shell: bash
+        run: |
+          set -euo pipefail
+          python interop/service-acceptance/lab/amep_state_baseline.py upstream-amep | tee amep-observed/native-state-sequences.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-amep-baseline
+          path: amep-observed/
+          if-no-files-found: warn

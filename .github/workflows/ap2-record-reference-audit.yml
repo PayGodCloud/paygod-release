@@ -1,0 +1,70 @@
+name: AP2 record reference audit
+on:
+  push:
+    branches: [research/service-acceptance-claim]
+    paths:
+      - '.github/workflows/ap2-record-reference-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: stafordtituss/amep
+          ref: 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd
+          path: amep
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: zambodotdev/aer1-kit
+          ref: a92324712fff707fe49d0f0542d78e68ea16fd26
+          path: aer
+          persist-credentials: false
+      - name: Recompute selected receipt references from pinned bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C amep rev-parse HEAD)" = 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd
+          test "$(git -C aer rev-parse HEAD)" = a92324712fff707fe49d0f0542d78e68ea16fd26
+          mkdir -p observed
+          python3 - <<'PY' | tee observed/record-audit.json
+          import base64,hashlib,json,pathlib
+          root=pathlib.Path("amep/packages/conformance/test/fixtures/ap2")
+          def sha(raw): return hashlib.sha256(raw).hexdigest()
+          def b64hash(s): return base64.urlsafe_b64encode(hashlib.sha256(s.encode("ascii")).digest()).decode().rstrip("=")
+          def claims(jwt):
+              _,payload,_=jwt.split(".")
+              return json.loads(base64.urlsafe_b64decode(payload+"="*(-len(payload)%4)))
+          source=root/"sdk-bundles.json"
+          raw=source.read_bytes()
+          assert sha(raw)=="7e1dd6d97003d11f61ee2b60625bc1fff282d9a5f1eaa7426b276bbd3140b61f"
+          colraw=pathlib.Path("aer/interop/ap2-crosswalk-aer1-column-2026-11-23.json").read_bytes()
+          column=json.loads(colraw)
+          assert column["inputs"]["sdk_fixture_sha256"]==sha(raw)
+          fixtures=json.loads(raw)["bundles"]
+          rows=[]
+          for name,want in [("sdk-within","sdk"),("sdk-declined","sdk"),("sdk-lost-receipt",None),("sdk-issuer-jwt-hash","sdk")]:
+              b=fixtures[name]
+              assert len(b["chains"])==1
+              closed=b["chains"][0].split("~~")[-1]
+              jwt=closed.split("~")[0]
+              refs={"sdk":b64hash(jwt),"spec":b64hash(closed)}
+              records=[claims(t) for t in b["receipts"]]
+              matches=[next((k for k,v in refs.items() if v==r["reference"]),None) for r in records]
+              row=column["families"]["sdk"][name]["payments"][0]
+              assert row["reference_rule_matched"]==want
+              assert matches==([want] if want else [])
+              assert [r["reference"] for r in records]==[r["reference"] for r in row["receipts_for_payment"]]
+              rows.append(dict(bundle=name,computed_reference_rules=matches,reported_aer1_outcome=row["aer1_outcome"],reference_audit="MATCHED"))
+          print(json.dumps(dict(scope="partial record-binding audit only; no signature, disclosure, AER-1 native verdict or acceptance verification",fixture_sha256=sha(raw),reported_column_sha256=sha(colraw),rows=rows,payment_authority=False,settlement_execution=False),indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ap2-record-reference-audit
+          path: observed/
+          if-no-files-found: warn

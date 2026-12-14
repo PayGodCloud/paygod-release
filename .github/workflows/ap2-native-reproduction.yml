@@ -1,0 +1,71 @@
+name: AP2 native AMEP reproduction
+on:
+  push:
+    branches: [research/service-acceptance-claim]
+    paths:
+      - '.github/workflows/ap2-native-reproduction.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/ap2-native-reproduction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: stafordtituss/amep
+          ref: 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd
+          path: upstream-amep
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify native columns and source hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ap2-observed
+          (
+            cd upstream-amep
+            test "$(git rev-parse HEAD)" = 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd
+            git rev-parse HEAD
+            node --version
+            sha256sum packages/conformance/test/fixtures/ap2/{sdk-bundles.json,bundles.json,sdk-bundles-v2.json}
+            sha256sum interop/ap2/{verdicts.json,verdicts-checkout.json}
+            node interop/ap2/verdicts.mjs --check
+            git diff --exit-code
+          ) | tee ap2-observed/native.log
+          cp upstream-amep/interop/ap2/{verdicts.json,verdicts-checkout.json} ap2-observed/
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          p=pathlib.Path("ap2-observed")
+          rows=[]
+          for name,expected in [("verdicts.json",22),("verdicts-checkout.json",11)]:
+              raw=(p/name).read_bytes()
+              d=json.loads(raw)
+              count=0
+              for family in d["families"].values():
+                  fixture=pathlib.Path("upstream-amep")/family["fixture"]
+                  assert hashlib.sha256(fixture.read_bytes()).hexdigest()==family["fixture_sha256"]
+                  count+=sum(len(v["payments"]) for v in family["vectors"].values())
+              assert count==expected,(name,count,expected)
+              rows.append(dict(file=name,sha256=hashlib.sha256(raw).hexdigest(),payments=count))
+          family=json.loads((p/"verdicts-checkout.json").read_bytes())["families"]["sdk-checkout"]
+          assert family["fixture_sha256"]=="70626262730fd4e057fb49aa5a404268f8e8192d6b1d3b0f460d3eb5c4a63a05"
+          selected=family["vectors"]["sdk-within"]["payments"][0]
+          assert selected["transaction_id"]=="IEFD2AWz78SAp5E4ZMpoubz5hSVJLHuCrOCQwRsvOWE"
+          assert selected["outcome"]=="preserved" and selected["invariant"]=="-"
+          result=dict(scope="native AMEP column only; other AP2 columns not rerun; no acceptance or settlement established",source="9547a58a984d64720cf098dbfbfb5cc6e39fe3bd",rows=rows,selected_payment=selected,acceptance="UNKNOWN",payment_authority=False,settlement_execution=False)
+          (p/"summary.json").write_text(json.dumps(result,indent=2)+"\n")
+          print(json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ap2-native-amep
+          path: ap2-observed/
+          if-no-files-found: warn

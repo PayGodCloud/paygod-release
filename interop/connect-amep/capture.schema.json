@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Research AMEP capture",
+  "description": "Structural contract only; use verify_capture for byte and projection consistency. Not a native verification record.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "source_format",
+    "source_sha256",
+    "source_base64",
+    "projection",
+    "native_verdict",
+    "issuer_authenticity",
+    "acceptance",
+    "payment_authority",
+    "settlement_execution"
+  ],
+  "properties": {
+    "schema": {
+      "const": "paygod-research-amep-vector-1"
+    },
+    "source_format": {
+      "const": "AMEP_SYNTHETIC_VECTOR"
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "source_base64": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 1398104,
+      "contentEncoding": "base64"
+    },
+    "projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "invocation_ids",
+        "effect_ids",
+        "claimed_links"
+      ],
+      "properties": {
+        "invocation_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "effect_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "claimed_links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "effect_id",
+              "invocation_id",
+              "reference_present"
+            ],
+            "properties": {
+              "effect_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "invocation_id": {
+                "type": "string"
+              },
+              "reference_present": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "native_verdict": {
+      "const": "NOT_EVALUATED"
+    },
+    "issuer_authenticity": {
+      "const": "NOT_VERIFIED"
+    },
+    "acceptance": {
+      "const": "UNKNOWN"
+    },
+    "payment_authority": {
+      "const": false
+    },
+    "settlement_execution": {
+      "const": false
+    }
+  }
+}

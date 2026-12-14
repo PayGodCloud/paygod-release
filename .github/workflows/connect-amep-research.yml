@@ -1,0 +1,84 @@
+name: Connect AMEP research adapter
+on:
+  push:
+    branches: [research/service-acceptance-claim]
+  pull_request:
+    paths:
+      - 'interop/connect-amep/**'
+      - '.github/workflows/connect-amep-research.yml'
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: stafordtituss/amep
+          ref: 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd
+          path: upstream-amep
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify pinned source and run adapter tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream-amep rev-parse HEAD)" = 9547a58a984d64720cf098dbfbfb5cc6e39fe3bd
+          mkdir -p connect-observed
+          AMEP_SOURCE="$PWD/upstream-amep" python -m unittest discover -s interop/connect-amep -v 2>&1 | tee connect-observed/tests.log
+      - name: Export research capture and recipient pin
+        run: |
+          python - <<'PY'
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0,"interop/connect-amep")
+          from adapter import capture, verify_capture, sha
+          raw=Path("upstream-amep/vectors/positive/valid-preserved-flow.json").read_bytes()
+          pin=sha(raw)
+          bundle=capture(raw)
+          result=verify_capture(bundle,pin)
+          assert result["integrity"]=="MATCHED"
+          assert result["native_verdict"]=="NOT_EVALUATED"
+          out=Path("connect-observed")
+          (out/"capture.json").write_text(json.dumps(bundle,indent=2)+"\n")
+          (out/"recipient-test-pin.txt").write_text(pin+"\n")
+          (out/"integrity-result.json").write_text(json.dumps(result,indent=2)+"\n")
+          print(json.dumps(result))
+          PY
+      - name: Install native verification and schema dependencies
+        run: |
+          python -m pip install -r interop/service-acceptance/lab/requirements.txt jsonschema==4.26.0
+      - name: Evaluate pinned captures with native AMEP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python interop/connect-amep/native_check.py upstream-amep | tee connect-observed/native-check.json
+      - name: Obtain pinned historical OPA release and check publisher checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://github.com/open-policy-agent/opa/releases/download/v1.0.0
+          mkdir -p "$RUNNER_TEMP/opa-baseline"
+          cd "$RUNNER_TEMP/opa-baseline"
+          curl --fail --location --retry 2 --proto '=https' "$base/opa_linux_amd64_static" -o opa_linux_amd64_static
+          curl --fail --location --retry 2 --proto '=https' "$base/opa_linux_amd64_static.sha256" -o opa_linux_amd64_static.sha256
+          sha256sum -c opa_linux_amd64_static.sha256
+          sha256sum opa_linux_amd64_static
+          chmod +x opa_linux_amd64_static
+      - name: Compare native verification and captured verification; exercise policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          python interop/connect-amep/measure.py upstream-amep "$RUNNER_TEMP/opa-baseline/opa_linux_amd64_static" | tee connect-observed/measurement.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: connect-amep-research
+          path: connect-observed/
+          if-no-files-found: warn
