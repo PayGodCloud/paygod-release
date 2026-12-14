@@ -1,0 +1,33 @@
+{
+  "commit": "3e3236a2ec80576d7bbf3e9e5fe481f2982da9d6",
+  "run": "https://github.com/PayGodCloud/paygod-release/actions/runs/48953174331",
+  "fixture_sha256": "70626262730fd4e057fb49aa5a404268f8e8192d6b1d3b0f460d3eb5c4a63a05",
+  "bundle": "sdk-within",
+  "payment_index": 0,
+  "transaction_id": "IEFD2AWz78SAp5E4ZMpoubz5hSVJLHuCrOCQwRsvOWE",
+  "amep": {
+    "outcome": "preserved",
+    "provenance": "UPSTREAM_REPORTED_NOT_RERUN"
+  },
+  "apaf": {
+    "verdict": "approved",
+    "sha256": "7ba1c732e11a9e6de0f9c60807c782fd383fd8806b8d761efea6fde7005e1692",
+    "provenance": "UPSTREAM_REPORTED_NOT_RERUN"
+  },
+  "paygod": {
+    "missing": "MISSING_ACCEPTANCE",
+    "matching": "AUTHENTICITY_UNVERIFIED",
+    "reuse": "REUSE",
+    "wrong_agreement": "CONTEXT_MISMATCH",
+    "wrong_transaction": "CONTEXT_MISMATCH"
+  },
+  "aer1_candidate": {
+    "ref": "a923247",
+    "blob": "c1c8166bb672de4f74cc030d56cb0285ffd79c67",
+    "status": "NOT_JOINED_SOURCE_SCOPE_MISMATCH",
+    "sdk_fixture_sha256": "7e1dd6d97003d11f61ee2b60625bc1fff282d9a5f1eaa7426b276bbd3140b61f"
+  },
+  "authority": "NONE",
+  "settlement": "NOT_EVALUATED",
+  "independent_replication": false
+}

@@ -1,0 +1,12 @@
+name: AP2 fixture transaction binding
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  binding:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl --fail --silent --show-error --location --max-time 60 https://raw.githubusercontent.com/stafordtituss/amep/19f5c6203433f83e4b96e5d8ec428f7caffdc098/packages/conformance/test/fixtures/ap2/sdk-bundles-v2.json -o /tmp/ap2-fixture.json
+      - run: python3 interop/ap2/fixture_binding.py /tmp/ap2-fixture.json

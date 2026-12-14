@@ -1,0 +1,16 @@
+name: AP2 APAF crosswalk
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  crosswalk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          base=https://raw.githubusercontent.com/stafordtituss/amep/19f5c6203433f83e4b96e5d8ec428f7caffdc098
+          curl -fsSL --max-time 60 "$base/packages/conformance/test/fixtures/ap2/sdk-bundles-v2.json" -o /tmp/fixture.json
+          curl -fsSL --max-time 60 "$base/interop/ap2/verdicts-checkout.json" -o /tmp/amep.json
+          curl -fsSL --max-time 60 https://raw.githubusercontent.com/nmatt1/paymnts-trail-head-conformance/7b7388e/interop/ap2/apaf1-column.json -o /tmp/apaf.json
+          python3 interop/ap2/crosswalk_apaf.py /tmp/fixture.json /tmp/amep.json /tmp/apaf.json
